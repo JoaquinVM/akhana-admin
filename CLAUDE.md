@@ -79,8 +79,8 @@ Log de SQL apagado por defecto; para verlo: `SHOW_SQL=true ./gradlew bootRun`.
   padre y los hijos usan `input()`/`output()`. Lo nuevo va en un componente hijo, sin volver a agrandar los HTML padre.
 - Git: una rama por modulo (`feat/<modulo>`, `fix/<tema>`) creada desde `main`, commits convencionales
   (`feat(purchases): ...`). Nunca push directo a `main`. Al cerrar la sesion, con las pruebas locales pasando: push
-  de la rama y PR a `main`; esperar CI en verde y preguntar al usuario si mergear ("Rebase and merge", historia
-  lineal); no hacerlo sin su si. Si CI o las pruebas fallan, no se mergea y se reporta.
+  de la rama y PR a `main`; con CI en verde y el auditor de Solo aprobado, Solo mergea ("Rebase and merge", historia
+  lineal). Si CI o las pruebas fallan, no se mergea y se reporta.
 - Despliegue: un tag `vX.Y.Z` sobre `main` con CI en verde despliega en el VPS (NF-06, `deploy.md`); crearlo solo
   con el si del usuario.
 - Avance: la tabla de la seccion 1 de `specs/requirements.md` es el tablero del proyecto. Al cerrar cada sesion,
