@@ -202,6 +202,36 @@ class ReconcileNovemberDecemberMigrationIntegrationTest {
     }
 
     @Test
+    @DisplayName("Conciliación nov-dic: aplicada a mano en producción, cuando Flyway la corre otra vez no cambia nada")
+    void changesNothingWhenAlreadyApplied() {
+        seedProduction();
+        runFix();
+        Map<String, BigDecimal> balances = balances();
+        BigDecimal anticipo = balance(account("Anticipo Mami"));
+        long movements = count("SELECT count(*) FROM financial_transactions");
+        long voided = count("SELECT count(*) FROM financial_transactions WHERE status = 'ANULADO'");
+        long revisions = count("SELECT count(*) FROM purchase_revisions");
+
+        runFix();
+
+        assertThat(balances()).isEqualTo(balances);
+        assertThat(balance(account("Anticipo Mami"))).isEqualByComparingTo(anticipo);
+        assertThat(count("SELECT count(*) FROM financial_transactions")).isEqualTo(movements);
+        assertThat(count("SELECT count(*) FROM financial_transactions WHERE status = 'ANULADO'")).isEqualTo(voided);
+        assertThat(count("SELECT count(*) FROM purchase_revisions")).isEqualTo(revisions);
+        assertSession(174, "1634.00", "0.00", "5278.30", "-23.00");
+    }
+
+    @Test
+    @DisplayName("Conciliación nov-dic: si ya hay una cuenta Anticipo Mami que no es de la conciliación, falla")
+    void failsWhenAnotherAnticipoMamiExists() {
+        seedProduction();
+        jdbc.update("INSERT INTO financial_accounts (name, color, created_by) VALUES ('Anticipo Mami', '#222222', 'it')");
+
+        assertThatThrownBy(this::runFix).hasMessageContaining("ya existe la cuenta Anticipo Mami");
+    }
+
+    @Test
     @DisplayName("Conciliación nov-dic: si un movimiento ya cambió, falla y no aplica nada")
     void failsWhenAMovementChanged() {
         seedProduction();
