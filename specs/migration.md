@@ -339,6 +339,10 @@ versión 34.1 para publicarse sola sobre `v1.14.0` (producción en V34) y correr
 - **Resultado** con los datos del 07-12: Bisa 6.839,68 y Altoke 19.627,65 (iguales al banco), Caja 6.069,30 (sin cambio),
   Efectivo 23.348,21 (por contar) y Anticipo Mami 6.517,05. Los saldos se mueven por diferencia. Pruebas en
   `ReconcileNovemberDecemberMigrationIntegrationTest`.
+- **Aplicada a mano** el 07-12-2026 a las 11:50 (respaldo previo `akhana-20261207-1150-pre-deploy.dump`, `psql` en una
+  sola transacción con el commit `3aae998`). Verificado después: Bisa 6.839,68, Altoke 19.627,65, Efectivo 23.348,21 y
+  Anticipo Mami 6.517,05, cada saldo igual a la suma de sus movimientos; cajas #155 +190, #174 −23 y #176 −26. Cuando
+  se publique la versión que la trae, Flyway la registra sin cambiar nada.
 - Queda fuera: los Bs 635 que la tienda le debe a Mami en Deudas (Ecochef 45, Bien Star 450 y 140), por confirmar con
   ella.
 
