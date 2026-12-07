@@ -27,7 +27,7 @@ con ella. Entre un trabajo y otro no se publica nada.
 | Finanzas | FIN-01 a FIN-09 | ✅ Completo | — | `finance.md` |
 | Reportes | FIN-10, CON-03 | ✅ Completo | — | `reports.md` |
 | Dashboard | DSH-01 a DSH-04 | ✅ Completo | Revisar los números con datos reales en producción | `dashboard.md` |
-| Migración | CAT-06, FIN-11 | ✅ Completo | FIN-11 hecha y retirada (quedan los datos); falta el pago de `PED-H00487`; corrección de la caja #142 y conciliación nov-dic 2026 (V34_1) sin desplegar | `migration.md` |
+| Migración | CAT-06, FIN-11 | ✅ Completo | FIN-11 hecha y retirada (quedan los datos); falta el pago de `PED-H00487`; corrección de la caja #142 sin desplegar; conciliación nov-dic 2026 (V34_1) aplicada a mano en producción | `migration.md` |
 | App instalable | MOV-01 a MOV-04 | ✅ Completo | Probar en teléfonos reales la instalación, la zona segura del iPhone y sin conexión; reinstalarla desde el dominio al salir a internet | `mobile.md` |
 | Producción | NF-01, NF-02, NF-05, NF-06, NF-07, NF-08, NF-09, NF-10 | ✅ Completo | Salida a internet por Cloudflare Tunnel (NF-02) sin publicar: falta el dominio, el túnel y pasar la caja y los teléfonos a la dirección nueva | `deploy.md` |
 | Inventario | INV-01 a INV-22, CAT-05, CAT-14, CAT-15, CON-04, COM-10, COM-28, COM-29, T-04 | V2 | Trabajos 1 (empaques: CAT-15, COM-10, COM-29) y 2 (núcleo: kardex, promedio, conteo y arranque: CAT-05, CAT-14, INV-01 a INV-03, INV-05 a INV-12, INV-14, INV-15, INV-18, CON-04, T-04) construidos, sin publicar hasta la V2. Faltan bonificaciones y devoluciones, y reposición y análisis | `inventory.md` |
@@ -462,7 +462,7 @@ Solo los pasos abiertos; al terminar uno se borra de aquí (queda en git).
 - [ ] Salir a internet (NF-02, `deploy.md` «Paso a internet»): publicada la versión, cada administrador activa su 2FA y todos cambian la contraseña por la dirección de Tailscale; Joaquín compra el dominio, crea el túnel y pone el token; la caja y los teléfonos pasan a `admin.<dominio>`; Joaquín apaga `tailscale serve` y saca de Tailscale los equipos de la tienda.
 - [ ] Al publicar el 2FA para todos (USR-08): antes de su turno, cada operador instala una app autenticadora y activa el 2FA con el QR en su primer ingreso.
 - [ ] Después de migrar: registrar el pago de `PED-H00487` (Savia Herbolarita, Bs 122) hecho por Mami (DEU-02).
-- [ ] Conciliación nov-dic 2026 (V34_1): publicarla sola sobre `v1.14.0` con el sí de Joaquín y, ya aplicada, comparar Bisa y Altoke con el banco y contar Efectivo (`migration.md`).
+- [ ] Conciliación nov-dic 2026 (V34_1, aplicada a mano en producción): contar Efectivo (debería dar Bs 23.348,21 más lo movido después) y cargar desde Anticipo Mami lo que rinda Mami (`migration.md`).
 - [ ] CAJ-11: cerrar las cajas #146, #147 y #148 antes de desplegar; al día siguiente, comparar ventas por día del 28, 29 y 30/10 con el Total del día de la planilla (`cash.md`).
 
 ### Cómo se trabaja cada módulo
