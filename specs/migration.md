@@ -305,6 +305,41 @@ coincidan (tarea abajo). Los pagos de pedidos nuevos sí quedan vinculados a su 
   cambian. Solo se aplica si la caja y sus movimientos conservan los montos importados. Pruebas en
   `CashSession142IncomesMigrationIntegrationTest`.
 
+## Conciliación nov-dic 2026
+
+Decidida por el dueño el 07-12-2026, después de cruzar el extracto de Bisa (01-10 al 07-12), el de Altoke (07-11 al
+07-12), las capturas de pagos QR y las dos rendiciones de Mami. Migración `V34_1__reconcile_november_december.sql`:
+versión 34.1 para publicarse sola sobre `v1.14.0` (producción en V34) y correr antes de V35.
+
+- **Criterio:** lo que pasó de verdad pero está en otra cuenta, monto o día se edita, con nota y `updated_by`; lo que no
+  pasó se anula con motivo; lo que falta se carga. Nada se borra. Todo lleva «Conciliación con el banco, dic-2026».
+- **Cuando** la base no tiene la caja #176 del 04-12-2026 **entonces** no cambia nada (desarrollo y pruebas).
+  **Cuando** la tiene pero algún movimiento, pago, venta o caja que toca ya no tiene los valores del 07-12 **entonces**
+  falla sin cambiar nada (el despliegue vuelve atrás, `deploy.md`).
+- **Cuenta Anticipo Mami** (nueva): recibe los tres anticipos de Bs 6.000 desde Bisa (23-11, 01-12 y 05-12) y los Bs
+  6.000 en efectivo de la caja #174 para pagar a Sativa; los 16 pagos de pedidos del 01-12 y Majue `PED-000088` pasan a
+  salir de ella. Queda en Bs 6.517,05: lo que Mami tiene por rendir. Lo que rinda después se paga desde esa cuenta.
+- **Caja #174 (01-12):** Majue no salió de la caja, así que el sobrante de Bs 407 se anula y queda un faltante de Bs 23
+  (esperado 5.278,30). El segundo pago de luz (Bs 615,40) pasa de «Utilidad» a «Otro gasto».
+- **Caja #176 (04-12):** el retiro de Bs 2.480 «a Altoke», cargado para tapar el faltante, pasa a Bs 2.000 a Efectivo
+  (salieron el miércoles 02-12). `VTA-001183` y `VTA-001184` son las ventas del 03-12: pasan a ese día y la primera queda
+  mixta (1.713 efectivo, 454 QR a Altoke). La marca «sin atención» del 03-12 se queda con otro comentario. Faltante de
+  Bs 26 (esperado 5.665,70); incluye, probablemente, Bs 30 de vuelto de `VTA-001204`.
+- **Caja #155 (09-11):** `VTA-000345` y `VTA-000374` se cobraron por QR; el sobrante real es Bs 190, no 106.
+- **Caja #151 (04-11):** «Oficina Jorge» (Caja → Efectivo 100) era un préstamo devuelto a Bisa el 12-11: pasa a Caja →
+  Bisa y se anula el ingreso de 100 del 12-11. El gasto «Jorge» no cambia.
+- **Pedidos:** el envío de `PED-000080` pasa de Bs 30 «pagado por Mami» a Bs 29 desde Anticipo Mami (total 580); el de
+  `PED-000076` se anula (total 372); el pago de `PED-H00003` (Sativa, abril) se anula y el pedido queda por pagar.
+- **Bisa:** préstamos de Joaco a Efectivo por Bs 3.000 (27 y 29-11) e intereses del 30-11 (56,22 − 7,31).
+- **Altoke:** se anula «Ventas efectivo que eran QR» (112) y entra la venta QR sin registrar del 17-11 (22); intereses
+  (12,82); los pagos personales de Joaco (31,17) como préstamo a Efectivo; ajustes de Bs 29 (cobros QR del 04-12 por
+  encima de las ventas) y Bs 28 (anterior al 07-11, sin extracto).
+- **Resultado** con los datos del 07-12: Bisa 6.839,68 y Altoke 19.627,65 (iguales al banco), Caja 6.069,30 (sin cambio),
+  Efectivo 23.348,21 (por contar) y Anticipo Mami 6.517,05. Los saldos se mueven por diferencia. Pruebas en
+  `ReconcileNovemberDecemberMigrationIntegrationTest`.
+- Queda fuera: los Bs 635 que la tienda le debe a Mami en Deudas (Ecochef 45, Bien Star 450 y 140), por confirmar con
+  ella.
+
 ## FIN-11 · Pedidos
 
 - **Cuando** se migra un pedido de la hoja Pedidos **entonces** se crea con el número `PED-H<COD>` (por ejemplo
