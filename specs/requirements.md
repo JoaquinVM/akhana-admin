@@ -27,7 +27,7 @@ con ella. Entre un trabajo y otro no se publica nada.
 | Finanzas | FIN-01 a FIN-09 | ✅ Completo | — | `finance.md` |
 | Reportes | FIN-10, CON-03 | ✅ Completo | — | `reports.md` |
 | Dashboard | DSH-01 a DSH-04 | ✅ Completo | Revisar los números con datos reales en producción | `dashboard.md` |
-| Migración | CAT-06, FIN-11 | ✅ Completo | FIN-11 hecha y retirada (quedan los datos); falta el pago de `PED-H00487`; corrección de la caja #142 sin desplegar | `migration.md` |
+| Migración | CAT-06, FIN-11 | ✅ Completo | FIN-11 hecha y retirada (quedan los datos); falta el pago de `PED-H00487`; corrección de la caja #142 y conciliación nov-dic 2026 (V34_1) sin desplegar | `migration.md` |
 | App instalable | MOV-01 a MOV-04 | ✅ Completo | Probar en teléfonos reales la instalación, la zona segura del iPhone y sin conexión; reinstalarla desde el dominio al salir a internet | `mobile.md` |
 | Producción | NF-01, NF-02, NF-05, NF-06, NF-07, NF-08, NF-09, NF-10 | ✅ Completo | Salida a internet por Cloudflare Tunnel (NF-02) sin publicar: falta el dominio, el túnel y pasar la caja y los teléfonos a la dirección nueva | `deploy.md` |
 | Inventario | INV-01 a INV-22, CAT-05, CAT-14, CAT-15, CON-04, COM-10, COM-28, COM-29, T-04 | V2 | Trabajos 1 (empaques: CAT-15, COM-10, COM-29) y 2 (núcleo: kardex, promedio, conteo y arranque: CAT-05, CAT-14, INV-01 a INV-03, INV-05 a INV-12, INV-14, INV-15, INV-18, CON-04, T-04) construidos, sin publicar hasta la V2. Faltan bonificaciones y devoluciones, y reposición y análisis | `inventory.md` |
@@ -234,7 +234,7 @@ Detalle en `finance.md`, `reports.md` y `migration.md`.
 - **FIN-08** El saldo de una cuenta es la suma de sus movimientos activos (ver T-04). Los movimientos se muestran con su tipo en español (Venta, Gasto de caja, Pago de pedido, Transferencia…) y con signo: en una cuenta, la transferencia que sale va con − y la que entra con +. Las dos categorías «Ajuste» se leen «Ajuste (ingreso)» y «Ajuste (gasto)».
 - **FIN-09** Resumen con saldo por cuenta y saldo consolidado.
 - **FIN-10** Reportes (solo Administrador): ventas por día; ventas, cantidad y utilidad por proveedor y mes; movimientos por categoría y mes; totales de ventas y utilidad por mes; consumos al costo. Cada uno exportable a Excel. Detalle en `reports.md`.
-- **FIN-11** ✅ Hecha y retirada: quedan los datos marcados «Histórico» y `HistoricalImport`; ya no hay pantalla ni permiso. Migración histórica, una sola vez, de todos los datos de las dos planillas (ventas, movimientos, cierres de caja, pedidos con líneas, pagos y entrega, y consumos) desde su primer registro. Entran marcados «Histórico», de solo lectura, alimentan los reportes y no alteran saldos ni cajas; los saldos de hoy entran como saldo al corte (FIN-01). Cada día de Ventas es una venta histórica (P-32). Única corrección posterior: tres ingresos de la caja #142 que eran parte de su sobrante. Detalle en `migration.md`.
+- **FIN-11** ✅ Hecha y retirada: quedan los datos marcados «Histórico» y `HistoricalImport`; ya no hay pantalla ni permiso. Migración histórica, una sola vez, de todos los datos de las dos planillas (ventas, movimientos, cierres de caja, pedidos con líneas, pagos y entrega, y consumos) desde su primer registro. Entran marcados «Histórico», de solo lectura, alimentan los reportes y no alteran saldos ni cajas; los saldos de hoy entran como saldo al corte (FIN-01). Cada día de Ventas es una venta histórica (P-32). Correcciones posteriores: tres ingresos de la caja #142 que eran parte de su sobrante, y la conciliación con el banco de nov-dic 2026 (cuenta Anticipo Mami). Detalle en `migration.md`.
 
 ### 3.9 Usuarios y permisos · V1
 
@@ -462,6 +462,7 @@ Solo los pasos abiertos; al terminar uno se borra de aquí (queda en git).
 - [ ] Salir a internet (NF-02, `deploy.md` «Paso a internet»): publicada la versión, cada administrador activa su 2FA y todos cambian la contraseña por la dirección de Tailscale; Joaquín compra el dominio, crea el túnel y pone el token; la caja y los teléfonos pasan a `admin.<dominio>`; Joaquín apaga `tailscale serve` y saca de Tailscale los equipos de la tienda.
 - [ ] Al publicar el 2FA para todos (USR-08): antes de su turno, cada operador instala una app autenticadora y activa el 2FA con el QR en su primer ingreso.
 - [ ] Después de migrar: registrar el pago de `PED-H00487` (Savia Herbolarita, Bs 122) hecho por Mami (DEU-02).
+- [ ] Conciliación nov-dic 2026 (V34_1): publicarla sola sobre `v1.14.0` con el sí de Joaquín y, ya aplicada, comparar Bisa y Altoke con el banco y contar Efectivo (`migration.md`).
 - [ ] CAJ-11: cerrar las cajas #146, #147 y #148 antes de desplegar; al día siguiente, comparar ventas por día del 28, 29 y 30/10 con el Total del día de la planilla (`cash.md`).
 
 ### Cómo se trabaja cada módulo
