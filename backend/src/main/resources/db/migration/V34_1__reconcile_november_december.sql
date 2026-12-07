@@ -7,8 +7,9 @@
 -- what never happened is voided with a reason; what is missing is added. Nothing is deleted.
 --
 -- Applies only on the production data: if cash session #176 of 04/12/2026 does not exist (development and test
--- databases) nothing changes. If it exists, every row it touches must still have today's values; otherwise it fails
--- and nothing changes (the deploy rolls back, specs/deploy.md).
+-- databases) nothing changes. If it was already applied by hand (the Anticipo Mami account with the opening balance
+-- of this reconciliation exists), nothing changes either. Otherwise every row it touches must still have today's
+-- values, or it fails and nothing changes (the deploy rolls back, specs/deploy.md; a psql run rolls back too).
 --
 -- Expected result with the data of 07/12/2026: Bisa 6,839.68 · Altoke 19,627.65 · Caja 6,069.30 (unchanged) ·
 -- Efectivo 23,348.21 · Anticipo Mami 6,517.05 (what Mami still has to account for). Balances move by deltas.
@@ -57,6 +58,13 @@ BEGIN
     SELECT id INTO s176 FROM cash_sessions WHERE session_number = 176 AND operation_date = DATE '2026-12-04';
     IF s176 IS NULL THEN
         RAISE NOTICE 'Conciliación nov-dic: no son los datos de producción; no se cambia nada';
+        RETURN;
+    END IF;
+    -- Already applied by hand on production (psql, decided by Joaquín): Flyway then records it and changes nothing
+    IF EXISTS (SELECT 1 FROM financial_accounts a
+               JOIN financial_transactions t ON t.source_account_id = a.id AND t.type = 'SALDO_INICIAL'
+               WHERE LOWER(a.name) = 'anticipo mami' AND a.deleted_at IS NULL AND t.notes = note) THEN
+        RAISE NOTICE 'Conciliación nov-dic: ya estaba aplicada; no se cambia nada';
         RETURN;
     END IF;
 

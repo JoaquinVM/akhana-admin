@@ -315,7 +315,9 @@ versión 34.1 para publicarse sola sobre `v1.14.0` (producción en V34) y correr
   pasó se anula con motivo; lo que falta se carga. Nada se borra. Todo lleva «Conciliación con el banco, dic-2026».
 - **Cuando** la base no tiene la caja #176 del 04-12-2026 **entonces** no cambia nada (desarrollo y pruebas).
   **Cuando** la tiene pero algún movimiento, pago, venta o caja que toca ya no tiene los valores del 07-12 **entonces**
-  falla sin cambiar nada (el despliegue vuelve atrás, `deploy.md`).
+  falla sin cambiar nada (el despliegue vuelve atrás, `deploy.md`). **Cuando** ya se aplicó a mano en producción con
+  `psql` (existe la cuenta Anticipo Mami con el saldo inicial de esta conciliación) **entonces** Flyway la registra y
+  no cambia nada; otra cuenta Anticipo Mami la hace fallar.
 - **Cuenta Anticipo Mami** (nueva): recibe los tres anticipos de Bs 6.000 desde Bisa (23-11, 01-12 y 05-12) y los Bs
   6.000 en efectivo de la caja #174 para pagar a Sativa; los 16 pagos de pedidos del 01-12 y Majue `PED-000088` pasan a
   salir de ella. Queda en Bs 6.517,05: lo que Mami tiene por rendir. Lo que rinda después se paga desde esa cuenta.
