@@ -169,3 +169,13 @@ export function overdueText(days: number): string {
   if (days <= 0) return 'Le toca hoy';
   return days === 1 ? '1 día de atraso' : `${days} días de atraso`;
 }
+
+// INV-20: the inventory alerts of the dashboard
+export interface InventoryAlerts {
+  belowMinimum: number;
+  negativeStock: number;
+  withoutMovement: number;
+  withoutMovementValue: number;
+  countsToday: number;
+  countsPending: number;
+}

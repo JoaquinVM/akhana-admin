@@ -195,6 +195,7 @@ class EndpointAuthorizationTest {
     @MockitoBean private StockCountService stockCountService;
     @MockitoBean private ReplenishmentService replenishmentService;
     @MockitoBean private CycleCountService cycleCountService;
+    @MockitoBean private InventoryAnalysisService inventoryAnalysisService;
     @MockitoBean private JwtService jwtService;
     @MockitoBean private UserRepository userRepository;
     @MockitoBean private FinancialAccountRepository financialAccountRepository;
@@ -377,8 +378,9 @@ class EndpointAuthorizationTest {
                 adminOnly(put, "/api/finances/categories/" + ID + "/sales-default", null),
                 adminOnly(delete, "/api/finances/categories/" + ID, null),
                 adminOnly(get, "/api/finances/summary", null),
-                // Dashboard (DSH-01 to DSH-04)
+                // Dashboard (DSH-01 to DSH-04) y sus alertas de inventario (INV-20)
                 adminOnly(get, "/api/dashboard", null),
+                adminOnly(get, "/api/inventory/alerts", null),
                 // Reportes
                 adminOnly(get, "/api/reports/sales-by-day", null),
                 adminOnly(get, "/api/reports/sales-by-supplier", null),

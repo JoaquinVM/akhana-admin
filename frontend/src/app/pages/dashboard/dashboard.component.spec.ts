@@ -9,6 +9,13 @@ import { Dashboard, DashboardIndicators } from '../../core/dashboard/models/dash
 import { AuthService } from '../../core/auth/auth.service';
 import { homeRedirect } from '../../app.routes';
 import { INSTALLED_APP } from '../../core/pwa/installed-app';
+import { InventoryService } from '../../core/inventory/inventory.service';
+
+// INV-20: the inventory alerts load apart from the dashboard
+const inventoryService = {
+  getAlerts: () => of({ belowMinimum: 0, negativeStock: 0, withoutMovement: 0, withoutMovementValue: 0, countsToday: 0,
+    countsPending: 0 })
+};
 
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
@@ -58,7 +65,10 @@ describe('DashboardComponent', () => {
     dashboardService = { getDashboard: vi.fn().mockReturnValue(of(dashboard)) };
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
-      providers: [{ provide: DashboardService, useValue: dashboardService }]
+      providers: [
+        { provide: DashboardService, useValue: dashboardService },
+        { provide: InventoryService, useValue: inventoryService }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(DashboardComponent);
@@ -230,6 +240,7 @@ describe('DashboardComponent instalado (MOV-02)', () => {
       imports: [DashboardComponent],
       providers: [
         { provide: DashboardService, useValue: { getDashboard } },
+        { provide: InventoryService, useValue: inventoryService },
         { provide: INSTALLED_APP, useValue: installed }
       ]
     });

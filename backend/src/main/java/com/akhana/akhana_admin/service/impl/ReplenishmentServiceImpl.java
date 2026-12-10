@@ -167,6 +167,12 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
         return new ReorderResponse(InventorySettingsResponse.from(snapshot.settings()), count, groups);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public int countBelowMinimum() {
+        return belowMinimum(minimums.snapshot()).size();
+    }
+
     /** A product that controls its stock, active, with stock + on its way under its minimum (a minimum of 0: never). */
     record Below(Product product, StockMinimums.Minimum minimum, BigDecimal stock, BigDecimal incoming,
                  BigDecimal available) {
