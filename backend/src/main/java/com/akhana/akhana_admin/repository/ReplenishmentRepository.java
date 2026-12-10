@@ -40,9 +40,11 @@ public interface ReplenishmentRepository extends org.springframework.data.reposi
     List<Object[]> averageLeadDays(@Param("sample") int sample);
 
     // INV-19: the package of the last purchase of each product (null: bought by unit or kilo), from the active lines
-    // of purchases that are not voided. Rows of {product id, package id}
+    // of purchases that are not voided. A bonus line (COM-28) says what came free, not how it is bought. Rows of
+    // {product id, package id}
     @Query(value = "SELECT DISTINCT ON (i.product_id) i.product_id, i.presentation_id FROM purchase_items i "
                  + "JOIN purchases p ON p.id = i.purchase_id WHERE p.status <> 'ANULADO' AND i.removed_at IS NULL "
+                 + "AND NOT i.bonus "
                  + "ORDER BY i.product_id, p.purchase_date DESC, p.created_at DESC",
            nativeQuery = true)
     List<Object[]> lastPurchasePackages();
