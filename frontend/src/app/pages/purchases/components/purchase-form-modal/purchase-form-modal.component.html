@@ -87,6 +87,11 @@
           </ul>
         }
       </div>
+      <!-- COM-28: a product that is not in the purchase and came free -->
+      <label class="checkbox-label bonus-mode" title="El producto elegido entra sin costo, fuera del total y del envío">
+        <input type="checkbox" name="bonusMode" [ngModel]="bonusMode()" (ngModelChange)="bonusMode.set($event)" />
+        <span>Como bonificación</span>
+      </label>
       <button type="button" class="btn btn-outline" (click)="openNewProduct()">+ Producto nuevo</button>
     </div>
 
@@ -172,6 +177,9 @@
               <td data-label="Producto">
                 <span class="line-name">{{ line.product.name }}</span>
                 <span class="line-code">{{ line.product.code }}</span>
+                @if (line.bonus) {
+                  <span class="status-badge badge-active line-bonus">Bonificación</span>
+                }
                 <!-- COM-29: bought in base units or by one of its packages -->
                 @if (packageOptions(line).length > 0) {
                   <select class="form-control line-package" [name]="'package-' + i"
@@ -214,17 +222,22 @@
                 }
               </td>
               <td class="text-right" data-label="Costo unitario (Bs)" [class.line-doubtful]="line.costMissing">
-                <input type="number" class="form-control input-number no-spinner" [name]="'cost-' + i" step="0.01" min="0"
-                       [attr.aria-label]="'Costo unitario (Bs) de ' + line.product.name"
-                       [ngModel]="line.costMissing ? null : line.unitCost" (ngModelChange)="onCostChange(i, $event)" />
-                @if (line.presentation) {
+                @if (line.bonus) {
+                  <!-- COM-28: free, it has no cost to write -->
+                  <span class="bonus-cost">Sin costo</span>
+                } @else {
+                  <input type="number" class="form-control input-number no-spinner" [name]="'cost-' + i" step="0.01" min="0"
+                         [attr.aria-label]="'Costo unitario (Bs) de ' + line.product.name"
+                         [ngModel]="line.costMissing ? null : line.unitCost" (ngModelChange)="onCostChange(i, $event)" />
+                }
+                @if (line.presentation && !line.bonus) {
                   <span class="unit-hint base-units">Bs {{ baseUnitCost(line) | number:'1.2-2' }} {{ isWeighted(line.product) ? 'por kg' : 'c/u' }}</span>
                 }
                 @if (line.costNote) {
                   <span class="line-flag">{{ line.costNote }}</span>
                 }
               </td>
-              <td class="text-right" data-label="Subtotal">Bs {{ lineSubtotal(line) | number:'1.2-2' }}</td>
+              <td class="text-right" data-label="Subtotal">{{ line.bonus ? 'Sin cargo' : 'Bs ' + (lineSubtotal(line) | number:'1.2-2') }}</td>
               <td class="text-right line-sell-price" data-label="Precio de venta">
                 @if (referenceSellPrice(line) !== null) {
                   Bs {{ referenceSellPrice(line) | number:'1.2-2' }}{{ isWeighted(line.product) ? '/kg' : '' }}
@@ -232,7 +245,13 @@
                   —
                 }
               </td>
-              <td class="text-right">
+              <td class="text-right line-actions">
+                @if (!line.bonus) {
+                  <!-- COM-28: 12 + 1: one more free unit of this product, in its own line -->
+                  <button type="button" class="btn-link btn-bonus" tabindex="-1" (click)="addBonusFor(i)"
+                          [attr.aria-label]="'Agregar bonificación de ' + line.product.name"
+                          title="Agregar 1 de bonificación (llegó sin cobrarse)">+1 bonif.</button>
+                }
                 <!-- H23: out of the Tab order, so Tab from the cost never lands on it -->
                 <button type="button" class="btn-icon btn-delete" tabindex="-1" (click)="removeLine(i)" title="Quitar línea" aria-label="Quitar línea"><app-icon name="close" /></button>
               </td>

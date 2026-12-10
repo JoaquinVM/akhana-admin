@@ -1655,4 +1655,93 @@ describe('PurchaseFormModalComponent', () => {
         newSellPrice: 20 }));
     });
   });
+  describe('COM-28: bonificaciones', () => {
+    it('«+1 bonif.» agrega una línea gratis después de la pagada, fuera del total, sin alerta y sin envío', () => {
+      component.addProduct(tea);
+      component.onQuantityChange(0, 12);
+      component.addBonusFor(0);
+      component.addBonusFor(0);
+      component.shippingCost.set(15);
+
+      expect(component.lines().map(l => [l.product.id, l.quantity, !!l.bonus])).toEqual([['p-1', 12, false], ['p-1', 2, true]]);
+      expect(component.itemsTotal()).toBe(120);
+      expect(component.shippingShares()).toEqual([15, 0]);
+      expect(component.costDiffers(component.lines()[1])).toBe(false);
+      const items = component.buildRequest().items;
+      expect(items[1]).toEqual(expect.objectContaining({ productId: 'p-1', quantity: 2, unitCost: 0, bonus: true,
+        updateProductCost: false }));
+      expect(items[0].bonus).toBeUndefined();
+    });
+
+    it('en la tabla, la bonificación no tiene campo de costo y dice «Sin cargo»', () => {
+      component.addProduct(tea);
+      component.addBonusFor(0);
+      fixture.detectChanges();
+      const rows = Array.from(document.querySelectorAll('.lines-table tbody tr')) as HTMLElement[];
+      expect(rows[1].textContent).toContain('Bonificación');
+      expect(rows[1].textContent).toContain('Sin cargo');
+      expect(rows[1].querySelector('input.input-number')).toBeNull();
+      expect(rows[0].querySelector('.btn-bonus')).not.toBeNull();
+      expect(rows[1].querySelector('.btn-bonus')).toBeNull();
+    });
+
+    it('«Como bonificación» agrega gratis un producto que no está en el pedido; elegirlo otra vez suma 1', () => {
+      component.bonusMode.set(true);
+      component.addProduct(nuts);
+      component.addProduct(tea);
+      component.addProduct(tea);
+      expect(component.lines().map(l => [l.product.id, l.quantity, !!l.bonus, l.unitCost])).toEqual([
+        ['p-2', 1, true, 0], ['p-1', 2, true, 0]]);
+      expect(component.itemsTotal()).toBe(0);
+
+      component.bonusMode.set(false);
+      component.addProduct(tea);
+      expect(component.lines().filter(l => l.product.id === 'p-1').map(l => !!l.bonus)).toEqual([true, false]);
+    });
+
+    it('al editar, cada línea conserva su marca y se envía con ella', () => {
+      fixture.componentRef.setInput('isOpen', false);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('purchase', {
+        id: 'pur-7', purchaseNumber: 'PED-000007', supplierId: 'sup-1', purchaseDate: '2026-11-01', consignment: false,
+        comment: null, shippingCost: 0, shippingAccountId: null, deliveryType: 'EN_TIENDA', deliveryStatus: 'ENTREGADO',
+        deliveryDate: '2026-11-01', paidAmount: 0,
+        items: [
+          { id: 'it-1', productId: 'p-1', productCode: 'TE-1', productName: 'Té verde', saleUnit: 'UNIT', quantity: 12, unitCost: 10, bonus: false },
+          { id: 'it-2', productId: 'p-1', productCode: 'TE-1', productName: 'Té verde', saleUnit: 'UNIT', quantity: 1, unitCost: 0, bonus: true }
+        ]
+      } as unknown as Purchase);
+      fixture.componentRef.setInput('isOpen', true);
+      fixture.detectChanges();
+
+      expect(component.lines().map(l => !!l.bonus)).toEqual([false, true]);
+      component.reason.set('Llegó otra de regalo');
+      component.onQuantityChange(1, 2);
+      const items = component.buildUpdateRequest().items;
+      expect(items).toEqual([
+        expect.not.objectContaining({ bonus: true }),
+        expect.objectContaining({ itemId: 'it-2', bonus: true, unitCost: 0, quantity: 2 })
+      ]);
+    });
+
+    it('COM-20: una línea leída como bonificación entra gratis y no se junta con la pagada del mismo producto', () => {
+      const opened = TestBed.createComponent(PurchaseFormModalComponent);
+      opened.componentRef.setInput('draft', {
+        readingId: 'read-1', source: 'PHOTO', supplierId: 'sup-1', supplierText: null, reviewAll: false, paidNote: false,
+        shippingCost: null, readTotal: null, pendingPurchases: [],
+        lines: [
+          { text: 'te verde', quantity: 12, quantityDoubtful: false, quantityText: '12', productId: 'p-1', suggestions: [],
+            unitCost: 10, costNote: null, bonus: false },
+          { text: 'te verde', quantity: 1, quantityDoubtful: false, quantityText: '1', productId: 'p-1', suggestions: [],
+            unitCost: 0, costNote: null, bonus: true }
+        ]
+      } as PurchaseDraft);
+      opened.componentRef.setInput('isOpen', true);
+      opened.detectChanges();
+      const form = opened.componentInstance;
+
+      expect(form.lines().map(l => [l.quantity, l.unitCost, !!l.bonus])).toEqual([[12, 10, false], [1, 0, true]]);
+      expect(form.itemsTotal()).toBe(120);
+    });
+  });
 });

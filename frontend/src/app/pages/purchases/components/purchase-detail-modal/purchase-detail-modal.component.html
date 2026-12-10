@@ -137,7 +137,10 @@
               <tr>
                 <td>
                   {{ item.productName }}
-                  @if (costChanged(item)) {
+                  @if (item.bonus) {
+                    <span class="status-badge badge-active">Bonificación</span>
+                  }
+                  @if (!item.bonus && costChanged(item)) {
                     <span class="cost-note">
                       costo registrado Bs {{ item.previousUnitCost | number:'1.2-2' }}{{ item.costUpdated ? ' → actualizado' : ' (sin actualizar)' }}
                     </span>
@@ -157,7 +160,7 @@
                   <td class="text-right">{{ item.quantity | number:(item.saleUnit === 'KILOGRAM' ? '1.3-3' : '1.0-0') }} {{ item.saleUnit === 'KILOGRAM' ? 'kg' : 'u' }}</td>
                   <td class="text-right">Bs {{ item.unitCost | number:'1.2-2' }}</td>
                 }
-                <td class="text-right">Bs {{ item.subtotal | number:'1.2-2' }}</td>
+                <td class="text-right">{{ item.bonus ? 'Sin cargo' : 'Bs ' + (item.subtotal | number:'1.2-2') }}</td>
               </tr>
             }
           </tbody>

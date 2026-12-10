@@ -38,7 +38,8 @@ public class OpenAiPurchaseReader implements PurchaseReader {
     private static final Map<String, Object> LINE_SCHEMA = Map.of(
         "type", "object",
         "additionalProperties", false,
-        "required", List.of("product", "quantity", "quantity_text", "quantity_doubtful", "unit_cost", "line_amount", "note"),
+        "required", List.of("product", "quantity", "quantity_text", "quantity_doubtful", "unit_cost", "line_amount", "note",
+            "bonus"),
         "properties", Map.of(
             "product", TEXT_OR_NULL,
             "quantity", NUMBER_OR_NULL,
@@ -46,7 +47,9 @@ public class OpenAiPurchaseReader implements PurchaseReader {
             "quantity_doubtful", BOOLEAN,
             "unit_cost", NUMBER_OR_NULL,
             "line_amount", NUMBER_OR_NULL,
-            "note", TEXT_OR_NULL));
+            "note", TEXT_OR_NULL,
+            // COM-28: the invoice or the message marks it as a bonus (gift, free, «+1»)
+            "bonus", BOOLEAN));
 
     private static final Map<String, Object> RESPONSE_SCHEMA = Map.of(
         "type", "object",
@@ -173,7 +176,8 @@ public class OpenAiPurchaseReader implements PurchaseReader {
                 line.path("quantity_doubtful").asBoolean(false),
                 number(line.path("unit_cost")),
                 number(line.path("line_amount")),
-                text(line.path("note"))));
+                text(line.path("note")),
+                line.path("bonus").asBoolean(false)));
         }
         return new ReadPurchase(
             text(node.path("supplier")),

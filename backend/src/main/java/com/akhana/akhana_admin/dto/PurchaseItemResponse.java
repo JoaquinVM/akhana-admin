@@ -23,7 +23,9 @@ public record PurchaseItemResponse(
     String presentationName,
     BigDecimal presentationBaseQuantity,
     BigDecimal baseQuantity,
-    BigDecimal baseUnitCost
+    BigDecimal baseUnitCost,
+    // COM-28: a free line, out of the total and the shipping
+    boolean bonus
 ) {
     public static PurchaseItemResponse fromEntity(PurchaseItem item) {
         return new PurchaseItemResponse(
@@ -41,7 +43,8 @@ public record PurchaseItemResponse(
             item.getPresentationName(),
             item.getPresentationBaseQuantity(),
             item.getBaseQuantity() != null ? item.getBaseQuantity() : item.getQuantity(),
-            item.baseUnitCost()
+            item.baseUnitCost(),
+            item.isBonus()
         );
     }
 }

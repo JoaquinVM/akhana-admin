@@ -200,6 +200,41 @@ class PurchaseReadingServiceTest {
     }
 
     @Test
+    @DisplayName("COM-28: lo que la foto marca como bonificación o trae a precio 0 se propone como bonificación a costo 0")
+    void aPhotoLineMarkedOrAtPriceZeroIsABonus() {
+        photoAnswers(purchase("Flora",
+            new ReadLine("jamaica 130ml", new BigDecimal("12"), "12", false, new BigDecimal("13.25"), null, null, false),
+            new ReadLine("jamaica 130ml", new BigDecimal("1"), "1", false, null, null, null, true),
+            new ReadLine("cepillo azul", new BigDecimal("2"), "2", false, new BigDecimal("0"), null, null, false),
+            new ReadLine("cepillo rojo", new BigDecimal("1"), "1", false, null, new BigDecimal("0.00"), null, false)));
+
+        List<PurchaseDraftResponse.Line> lines = service.readPhoto(new byte[] {9}, "ana").lines();
+
+        assertThat(lines).extracting(PurchaseDraftResponse.Line::bonus).containsExactly(false, true, true, true);
+        assertThat(lines.get(0).unitCost()).isEqualByComparingTo("13.25");
+        assertThat(lines.subList(1, 4)).allSatisfy(line -> {
+            assertThat(line.unitCost()).isEqualByComparingTo("0.00");
+            assertThat(line.costNote()).isNull();
+        });
+    }
+
+    @Test
+    @DisplayName("COM-28: en un texto, lo marcado como regalo es bonificación a costo 0; el resto usa el costo del sistema")
+    void aTextLineMarkedAsAGiftIsABonus() {
+        textAnswers(purchase(null,
+            new ReadLine("jamaica 130ml", new BigDecimal("12"), "12", false, null, null, null, false),
+            new ReadLine("jamaica 130ml", new BigDecimal("1"), "1", false, null, null, null, true)));
+
+        List<PurchaseDraftResponse.Line> lines = service.readText("12 + 1 jamaica 130ml", null, "ana").lines();
+
+        assertThat(lines.get(0).bonus()).isFalse();
+        assertThat(lines.get(0).unitCost()).isEqualByComparingTo("12.50");
+        assertThat(lines.get(1).bonus()).isTrue();
+        assertThat(lines.get(1).unitCost()).isEqualByComparingTo("0.00");
+        assertThat(lines.get(1).productId()).isEqualTo(jamaica.getId());
+    }
+
+    @Test
     void thePhotoKeepsTheInvoiceCostShippingTotalAndPaidNote() {
         photoAnswers(new ReadPurchase("Flora", false, false, true,
             List.of(new ReadLine("jamaica 130ml", new BigDecimal("2"), "2", false, new BigDecimal("13.25"), null, null)),

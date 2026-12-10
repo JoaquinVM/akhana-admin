@@ -30,15 +30,23 @@ public record PurchaseItemRequest(
     UUID itemId,
 
     // COM-29: bought by package; quantity is then whole packs and unitCost the cost of one package
-    UUID presentationId
+    UUID presentationId,
+
+    // COM-28: a bonus line, free (unitCost 0); it never updates the product cost. Fixed once the line exists
+    Boolean bonus
 ) {
     public PurchaseItemRequest(UUID productId, BigDecimal quantity, BigDecimal unitCost, Boolean updateProductCost,
                                BigDecimal newSellPrice) {
-        this(productId, quantity, unitCost, updateProductCost, newSellPrice, null, null);
+        this(productId, quantity, unitCost, updateProductCost, newSellPrice, null, null, null);
     }
 
     public PurchaseItemRequest(UUID productId, BigDecimal quantity, BigDecimal unitCost, Boolean updateProductCost,
                                BigDecimal newSellPrice, UUID itemId) {
-        this(productId, quantity, unitCost, updateProductCost, newSellPrice, itemId, null);
+        this(productId, quantity, unitCost, updateProductCost, newSellPrice, itemId, null, null);
+    }
+
+    public PurchaseItemRequest(UUID productId, BigDecimal quantity, BigDecimal unitCost, Boolean updateProductCost,
+                               BigDecimal newSellPrice, UUID itemId, UUID presentationId) {
+        this(productId, quantity, unitCost, updateProductCost, newSellPrice, itemId, presentationId, null);
     }
 }

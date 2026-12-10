@@ -25,5 +25,10 @@ public interface PurchaseReader {
                         List<ReadLine> lines, BigDecimal shipping, BigDecimal total) {}
 
     record ReadLine(String product, BigDecimal quantity, String quantityText, boolean quantityDoubtful,
-                    BigDecimal unitCost, BigDecimal lineAmount, String note) {}
+                    BigDecimal unitCost, BigDecimal lineAmount, String note, boolean bonus) {
+        public ReadLine(String product, BigDecimal quantity, String quantityText, boolean quantityDoubtful,
+                        BigDecimal unitCost, BigDecimal lineAmount, String note) {
+            this(product, quantity, quantityText, quantityDoubtful, unitCost, lineAmount, note, false);
+        }
+    }
 }

@@ -45,6 +45,8 @@ export interface PurchaseItem {
   presentationBaseQuantity?: number | null;
   baseQuantity?: number | null;
   baseUnitCost?: number | null;
+  // COM-28: a free line, at cost 0, out of the total and the shipping
+  bonus?: boolean;
 }
 
 export interface PurchasePayment {
@@ -132,6 +134,8 @@ export interface PurchaseItemRequest {
   itemId?: string | null;
   // COM-29: bought by package: quantity is whole packs and unitCost the cost of one package
   presentationId?: string | null;
+  // COM-28: a free line (unitCost 0); a kept line keeps its flag
+  bonus?: boolean;
 }
 
 export interface PurchaseRequest {
@@ -183,6 +187,8 @@ export interface PurchaseDraftLine {
   // Null: it has to be filled before registering (CA-15)
   unitCost: number | null;
   costNote: string | null;
+  // COM-28: the invoice or the message marks it as a bonus, or brings it at price 0
+  bonus?: boolean;
 }
 
 export interface PendingPurchase {
