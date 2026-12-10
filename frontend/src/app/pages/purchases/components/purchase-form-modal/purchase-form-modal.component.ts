@@ -70,6 +70,8 @@ export interface PurchaseLineDraft {
   costMissing?: boolean;
   costNote?: string | null;
   notInInvoice?: boolean;
+  // COM-28: a free line, at cost 0, out of the total and the shipping; fixed once the line exists
+  bonus?: boolean;
 }
 
 // COM-22: the reason the server stores for an arrival
@@ -147,6 +149,9 @@ export class PurchaseFormModalComponent {
   // COM-19: what was typed in the amount, null if it was emptied; undefined until someone types, and the lines total applies
   initialPaymentAmount = signal<number | null | undefined>(undefined);
   lines = signal<PurchaseLineDraft[]>([]);
+  // COM-28: the product chosen in the search enters as a bonus (a product that is not in the purchase)
+  bonusMode = signal<boolean>(false);
+  private bonusKeys = 0;
   // COM-11: every edit needs a reason
   reason = signal<string>('');
 
@@ -304,6 +309,7 @@ export class PurchaseFormModalComponent {
     this.initialPaymentSource.set('');
     this.initialPaymentAmount.set(undefined);
     this.lines.set([]);
+    this.bonusMode.set(false);
     this.reason.set('');
     this.productSearch.set('');
     this.showNewProduct.set(false);
@@ -346,8 +352,10 @@ export class PurchaseFormModalComponent {
       priceChoice: 'SUGGESTED',
       customPrice: null,
       suggestion: null,
-      itemId: item.id
+      itemId: item.id,
+      bonus: item.bonus
     })));
+    this.bonusMode.set(false);
     this.reason.set('');
     this.productSearch.set('');
     this.showNewProduct.set(false);
@@ -413,7 +421,8 @@ export class PurchaseFormModalComponent {
   }
 
   private placeReadLine(line: PurchaseDraftLine, product: Product): void {
-    const unitCost = line.unitCost ?? (this.draft()?.source === 'TEXT' ? purchaseCost(product) : null);
+    const bonus = !!line.bonus;
+    const unitCost = bonus ? 0 : line.unitCost ?? (this.draft()?.source === 'TEXT' ? purchaseCost(product) : null);
     const read = {
       quantity: line.quantity,
       unitCost: unitCost ?? 0,
@@ -423,15 +432,17 @@ export class PurchaseFormModalComponent {
       quantityText: line.quantityText,
       costMissing: unitCost === null,
       costNote: line.costNote,
-      notInInvoice: false
+      notInInvoice: false,
+      bonus
     };
     const lines = this.lines();
-    const unread = lines.findIndex(l => l.product.id === product.id && !l.fromReading);
+    // COM-28: a bonus read only fills a bonus line, and a paid one a paid line
+    const unread = lines.findIndex(l => l.product.id === product.id && !l.fromReading && !!l.bonus === bonus);
     if (unread >= 0) {
       this.updateLine(unread, read);
       return;
     }
-    const sameCost = lines.findIndex(l => l.product.id === product.id && l.unitCost === read.unitCost);
+    const sameCost = lines.findIndex(l => l.product.id === product.id && l.unitCost === read.unitCost && !!l.bonus === bonus);
     if (sameCost >= 0) {
       const current = lines[sameCost];
       this.updateLine(sameCost, {
@@ -585,6 +596,8 @@ export class PurchaseFormModalComponent {
 
   // COM-03: alert when the cost of one base unit differs from the supplier's last price (COM-29, INV-07)
   costDiffers(line: PurchaseLineDraft): boolean {
+    // INV-22: a bonus never raises the alert nor changes the last cost
+    if (line.bonus) return false;
     return !line.costMissing && round2(this.baseUnitCost(line)) !== round2(purchaseCost(line.product));
   }
 
@@ -597,7 +610,8 @@ export class PurchaseFormModalComponent {
   shippingShares = computed<number[]>(() => {
     const lines = this.lines();
     const shipping = Math.round((Number(this.shippingCost()) || 0) * 100);
-    const subtotals = lines.map(line => Math.round(this.lineSubtotal(line) * 100));
+    // COM-28: a bonus gets no part of the shipping
+    const subtotals = lines.map(line => line.bonus ? 0 : Math.round(this.lineSubtotal(line) * 100));
     const total = subtotals.reduce((sum, cents) => sum + cents, 0);
     if (shipping <= 0 || total <= 0) return lines.map(() => 0);
     const shares = subtotals.map(cents => Math.floor((2 * shipping * cents + total) / (2 * total)));
@@ -638,7 +652,12 @@ export class PurchaseFormModalComponent {
   }
 
   addProduct(product: Product): void {
-    const existing = this.lines().findIndex(l => l.product.id === product.id);
+    if (this.bonusMode()) {
+      this.addBonusLine(product);
+      this.productSearch.set('');
+      return;
+    }
+    const existing = this.lines().findIndex(l => l.product.id === product.id && !l.bonus);
     if (existing >= 0) {
       const line = this.lines()[existing];
       this.updateLine(existing, { quantity: this.isWeighted(product) ? line.quantity : line.quantity + 1 });
@@ -655,6 +674,34 @@ export class PurchaseFormModalComponent {
       }]);
     }
     this.productSearch.set('');
+  }
+
+  // COM-28: one more free unit of this product (12 + 1); its own line, after the paid one, in base units
+  addBonusFor(index: number): void {
+    this.addBonusLine(this.lines()[index].product, index);
+  }
+
+  private addBonusLine(product: Product, after?: number): void {
+    const existing = this.lines().findIndex(l => l.product.id === product.id && l.bonus && !l.itemId);
+    if (existing >= 0) {
+      const line = this.lines()[existing];
+      this.updateLine(existing, { quantity: this.isWeightLine(line) ? line.quantity : line.quantity + 1 });
+      return;
+    }
+    const bonus: PurchaseLineDraft = {
+      product,
+      quantity: 1,
+      unitCost: 0,
+      updateCost: false,
+      priceChoice: 'SUGGESTED',
+      customPrice: null,
+      suggestion: null,
+      bonus: true,
+      draftKey: `bonus-${this.bonusKeys++}`
+    };
+    this.lines.update(lines => after === undefined
+      ? [...lines, bonus]
+      : [...lines.slice(0, after + 1), bonus, ...lines.slice(after + 1)]);
   }
 
   removeLine(index: number): void {
@@ -702,6 +749,7 @@ export class PurchaseFormModalComponent {
   }
 
   onCostChange(index: number, value: number | string): void {
+    if (this.lines()[index].bonus) return;
     // CA-15: a cost the reading could not know is not filled by emptying the field
     const empty = value === null || value === '';
     this.updateLine(index, { unitCost: Number(value) || 0, suggestion: null, costMissing: empty && !!this.lines()[index].fromReading });
@@ -818,9 +866,11 @@ export class PurchaseFormModalComponent {
         productId: line.product.id,
         quantity: Number(line.quantity),
         // Sent as typed: the server rejects more than 2 decimals instead of rounding them away
-        unitCost: Number(line.unitCost),
+        unitCost: line.bonus ? 0 : Number(line.unitCost),
         updateProductCost,
         newSellPrice: updateProductCost ? this.chosenSellPrice(line) : null,
+        // COM-28: only a bonus line says so; the server takes the others as paid
+        ...(line.bonus ? { bonus: true } : {}),
         // COM-11: only the lines of the edited purchase carry their id; COM-29: only the lines by package, theirs
         ...(line.itemId ? { itemId: line.itemId } : {}),
         ...(line.presentation ? { presentationId: line.presentation.id } : {})

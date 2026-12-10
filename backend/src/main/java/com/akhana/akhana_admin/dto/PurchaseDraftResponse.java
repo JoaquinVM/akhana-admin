@@ -35,7 +35,9 @@ public record PurchaseDraftResponse(
         UUID productId,
         List<ProductSuggestion> suggestions,
         BigDecimal unitCost,
-        String costNote
+        String costNote,
+        // COM-28: proposed as a bonus (marked so, or read with price 0): it comes at cost 0
+        boolean bonus
     ) {}
 
     public record ProductSuggestion(UUID id, String code, String name, String supplierName) {}

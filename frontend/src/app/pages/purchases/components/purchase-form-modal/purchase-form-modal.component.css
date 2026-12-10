@@ -364,3 +364,39 @@ app-quantity-stepper {
   margin-left: 0;
   text-align: right;
 }
+
+/* COM-28: bonus lines and the bonus mode of the search */
+.bonus-mode {
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+
+.line-bonus {
+  margin-top: 0.25rem;
+  align-self: flex-start;
+}
+
+.bonus-cost {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.line-actions {
+  white-space: nowrap;
+}
+
+.btn-bonus {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-success);
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  margin-right: 0.25rem;
+}
+
+.btn-bonus:hover {
+  background-color: var(--color-success-bg);
+}

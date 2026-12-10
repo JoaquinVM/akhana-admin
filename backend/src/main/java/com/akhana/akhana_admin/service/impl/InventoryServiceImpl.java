@@ -213,6 +213,9 @@ public class InventoryServiceImpl implements InventoryService {
         if (moving.isEmpty()) {
             return;
         }
+        // INV-22 (D3): what was paid enters first, so a bonus at cost 0 never fixes the average of an empty stock
+        // before the paid units mix with it (12 at Bs 10 + 1 = 13 at Bs 9.23)
+        moving.sort(Comparator.comparing(PurchaseItem::isBonus));
         Map<UUID, ProductStock> stocks = ledger.lock(moving.stream().map(l -> l.getProduct().getId()).toList());
         for (PurchaseItem line : moving) {
             ProductStock stock = stocks.get(line.getProduct().getId());
@@ -316,9 +319,13 @@ public class InventoryServiceImpl implements InventoryService {
             purchase.getShippingCost());
     }
 
-    /** INV-07: the shipping of these active lines, by their subtotal, to the cent; the largest takes the remainder. */
-    public static Map<PurchaseItem, BigDecimal> shippingShares(List<PurchaseItem> active, BigDecimal shippingCost) {
+    /**
+     * INV-07: the shipping of these active lines, by their subtotal, to the cent; the largest takes the remainder. A
+     * bonus (COM-28) gets no part of it.
+     */
+    public static Map<PurchaseItem, BigDecimal> shippingShares(List<PurchaseItem> lines, BigDecimal shippingCost) {
         Map<PurchaseItem, BigDecimal> shares = new IdentityHashMap<>();
+        List<PurchaseItem> active = lines.stream().filter(l -> !l.isBonus()).toList();
         BigDecimal shipping = shippingCost != null ? shippingCost : ZERO_MONEY;
         BigDecimal total = active.stream().map(PurchaseItem::getSubtotal).reduce(ZERO_MONEY, BigDecimal::add);
         if (shipping.signum() <= 0 || total.signum() <= 0) {

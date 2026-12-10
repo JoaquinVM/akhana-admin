@@ -217,7 +217,11 @@ public class PurchaseReadingServiceImpl implements PurchaseReadingService {
 
         BigDecimal unitCost;
         String costNote = null;
-        if (source == PurchaseReadingSource.TEXT) {
+        // COM-28: what the invoice or the message marks as a bonus, or brings at price 0, comes free
+        boolean bonus = line.bonus() || isZero(line.unitCost()) || (line.unitCost() == null && isZero(line.lineAmount()));
+        if (bonus) {
+            unitCost = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        } else if (source == PurchaseReadingSource.TEXT) {
             // COM-22: a message does not carry costs; the system's cost stands until the real one is registered
             // COM-03 with INV-07: the supplier's last price, not the cost with the shipping
             unitCost = product != null ? product.registeredPurchaseCost().setScale(2, RoundingMode.HALF_UP) : null;
@@ -232,7 +236,11 @@ public class PurchaseReadingServiceImpl implements PurchaseReadingService {
         }
 
         return new PurchaseDraftResponse.Line(text, quantity, line.quantityDoubtful() || !validQuantity, line.quantityText(),
-            product != null ? product.getId() : null, suggestions, unitCost, costNote);
+            product != null ? product.getId() : null, suggestions, unitCost, costNote, bonus);
+    }
+
+    private static boolean isZero(BigDecimal amount) {
+        return amount != null && amount.signum() == 0;
     }
 
     // The supplier's own products first, keeping the order of the search

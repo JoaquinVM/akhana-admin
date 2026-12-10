@@ -61,6 +61,8 @@ public class PurchaseServiceImpl implements PurchaseService {
     static final String CLIENT_REQUEST_MISMATCH = "Este pedido ya se registró como %s con otro contenido; revisa la lista de pedidos antes de volver a guardar.";
     static final String CLIENT_REQUEST_INDEX = "ux_purchases_client_request_id";
     public static final String READING_NOT_USABLE = "Esta lectura ya no se puede usar. Vuelve a leer el texto o la foto.";
+    static final String BONUS_COST = "La bonificación de '%s' no tiene costo: su costo unitario es Bs 0.00.";
+    static final String LINE_BONUS_CHANGED = "Una línea no pasa de pagada a bonificación ni al revés: quítala y agrega otra.";
 
     private final PurchaseRepository purchaseRepository;
     private final SupplierRepository supplierRepository;
@@ -481,6 +483,8 @@ public class PurchaseServiceImpl implements PurchaseService {
         }
 
         // Lines: kept (and changed) by id, added without id, removed when missing (COM-11)
+        Set<UUID> linesBefore = new HashSet<>();
+        purchase.getItems().forEach(item -> linesBefore.add(item.getId()));
         Map<UUID, PurchaseItem> activeLines = new LinkedHashMap<>();
         purchase.getItems().stream().filter(item -> !item.isRemoved()).forEach(item -> activeLines.put(item.getId(), item));
         Set<UUID> keptLines = new HashSet<>();
@@ -496,10 +500,10 @@ public class PurchaseServiceImpl implements PurchaseService {
                 item.setPurchase(purchase);
                 addedLines.add(item);
                 itemsTotal = itemsTotal.add(item.getSubtotal());
-                changes.add("Línea agregada: " + item.getProductName()
+                changes.add((item.isBonus() ? "Bonificación agregada: " : "Línea agregada: ") + item.getProductName()
                     + (item.getPresentationName() != null ? " · " + item.getPresentationName() : "")
                     + " × " + quantityText(item.getQuantity())
-                    + " a " + StoreFormat.money(item.getUnitCost()));
+                    + (item.isBonus() ? "" : " a " + StoreFormat.money(item.getUnitCost())));
                 continue;
             }
             PurchaseItem item = activeLines.get(itemReq.itemId());
@@ -511,6 +515,10 @@ public class PurchaseServiceImpl implements PurchaseService {
             }
             if (!item.getProduct().getId().equals(itemReq.productId())) {
                 throw new IllegalArgumentException(LINE_PRODUCT_CHANGED);
+            }
+            // COM-28: a line is paid or a bonus for its whole life (D2)
+            if (item.isBonus() != Boolean.TRUE.equals(itemReq.bonus())) {
+                throw new IllegalArgumentException(LINE_BONUS_CHANGED);
             }
             Product product = item.getProduct();
             LineValues values = lineValues(product, itemReq, item);
@@ -524,7 +532,8 @@ public class PurchaseServiceImpl implements PurchaseService {
                     + " → " + packageText(values.presentationName(), product));
             }
             if (values.quantity().compareTo(item.getQuantity()) != 0) {
-                changes.add("Cantidad de " + item.getProductName() + ": " + quantityText(item.getQuantity())
+                changes.add("Cantidad de " + item.getProductName() + (item.isBonus() ? " (bonificación)" : "") + ": "
+                    + quantityText(item.getQuantity())
                     + " → " + quantityText(values.quantity()));
             }
             if (values.unitCost().compareTo(item.getUnitCost()) != 0) {
@@ -538,7 +547,7 @@ public class PurchaseServiceImpl implements PurchaseService {
             if (!keptLines.contains(item.getId())) {
                 item.setRemovedBy(username);
                 item.setRemovedAt(now);
-                changes.add("Línea quitada: " + item.getProductName());
+                changes.add((item.isBonus() ? "Bonificación quitada: " : "Línea quitada: ") + item.getProductName());
             }
         }
         // INV-07: the cost placed in the store uses the shipping of the edit and its active lines
@@ -682,7 +691,12 @@ public class PurchaseServiceImpl implements PurchaseService {
         }
         // INV-14: delivered, an edit moves only the difference; back to pending, out what it put
         purchaseRepository.flush();
-        inventoryService.syncPurchase(purchase, wasDelivered, addedLines, reason, username);
+        // Saving merges the purchase, which puts managed copies of the new lines in its list: the lines added are the
+        // ones without an id before the edit
+        List<PurchaseItem> addedManaged = purchase.getItems().stream()
+            .filter(item -> !linesBefore.contains(item.getId()))
+            .toList();
+        inventoryService.syncPurchase(purchase, wasDelivered, addedManaged, reason, username);
         return getPurchaseById(purchaseId);
     }
 
@@ -967,6 +981,7 @@ public class PurchaseServiceImpl implements PurchaseService {
             .productCode(product.getCode())
             .previousUnitCost(currentCost)
             .costUpdated(costUpdate != null)
+            .bonus(Boolean.TRUE.equals(itemReq.bonus()))
             .build();
         values.applyTo(item);
         if (costUpdate != null) {
@@ -1006,6 +1021,14 @@ public class PurchaseServiceImpl implements PurchaseService {
         BigDecimal quantity = presentation != null
             ? SaleServiceImpl.normalizePackQuantity(itemReq.quantity(), product.getName(), presentationName)
             : SaleServiceImpl.normalizeQuantity(itemReq.quantity(), product.getName(), product.getSaleUnit());
+        if (Boolean.TRUE.equals(itemReq.bonus())) {
+            // COM-28: a bonus comes free; its cost is never written by hand
+            if (itemReq.unitCost() != null && itemReq.unitCost().signum() != 0) {
+                throw new IllegalArgumentException(String.format(BONUS_COST, product.getName()));
+            }
+            BigDecimal zero = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            return new LineValues(quantity, zero, zero, presentation, presentationName, presentationBaseQuantity, zero);
+        }
         if (itemReq.unitCost() == null || itemReq.unitCost().signum() < 0) {
             throw new IllegalArgumentException("El costo unitario de '" + product.getName() + "' no puede ser negativo.");
         }
@@ -1024,6 +1047,10 @@ public class PurchaseServiceImpl implements PurchaseService {
     // COM-03: only when the user confirmed it and the line cost differs from the supplier's last price (INV-07)
     private CostUpdate planCostUpdateIfConfirmed(Product product, BigDecimal unitCost, PurchaseItemRequest itemReq,
                                                  List<CostUpdate> costUpdates, Set<UUID> updatedProducts) {
+        // INV-22: a bonus never changes the last cost nor raises the alert; the suggested price uses what was paid
+        if (Boolean.TRUE.equals(itemReq.bonus())) {
+            return null;
+        }
         BigDecimal currentCost = product.registeredPurchaseCost().setScale(2, RoundingMode.HALF_UP);
         boolean costChanges = Boolean.TRUE.equals(itemReq.updateProductCost()) && unitCost.compareTo(currentCost) != 0;
         if (!costChanges) {

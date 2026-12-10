@@ -75,8 +75,18 @@ public class PurchaseItem {
     @Column(name = "removed_at")
     private Instant removedAt;
 
+    // COM-28: a bonus line comes free: cost 0, so it stays out of the total, the balance and the shipping shares, and
+    // enters the stock at cost 0 when the purchase is delivered (INV-22). Fixed for the life of the line
+    @Column(nullable = false, updatable = false)
+    @Builder.Default
+    private Boolean bonus = false;
+
     public boolean isRemoved() {
         return removedAt != null;
+    }
+
+    public boolean isBonus() {
+        return Boolean.TRUE.equals(bonus);
     }
 
     /** The cost of one base unit: the unit cost, or the package cost divided by its base quantity (COM-29). */
