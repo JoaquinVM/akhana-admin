@@ -81,6 +81,10 @@
             } @else {
               <span class="status-badge badge-deleted">Anulada</span>
             }
+            @if (sale.negativeStockConfirmed) {
+              <!-- INV-10: confirmed «¿Vender igual?» with more than the recorded stock -->
+              <span class="status-badge badge-inactive" title="Se vendió con más de lo que había registrado en el stock">Sin stock registrado</span>
+            }
           </span>
         </div>
       </div>

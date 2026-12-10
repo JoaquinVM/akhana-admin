@@ -53,6 +53,14 @@
   border: 1.5px solid var(--text-soft);
 }
 
+/* INV-10: sold with more than the recorded stock */
+.status-badge-sale.badge-no-stock {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-warning);
+  font-size: 0.75rem;
+}
+
 .row-voided {
   background-color: #fffaf0;
   opacity: 0.85;

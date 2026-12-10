@@ -59,6 +59,14 @@ describe('SalesTableComponent', () => {
     expect(rows[1].querySelector('.day-mark').textContent).toContain('Día 31/10 · cargada el 01/11 00:20');
   });
 
+  it('INV-10 (D1): marca la venta hecha con más de lo que había registrado en el stock', () => {
+    fixture.componentRef.setInput('sales', [base, { ...base, id: 's-6', saleNumber: 'VTA-000006', negativeStockConfirmed: true }]);
+    fixture.detectChanges();
+    const rows = fixture.nativeElement.querySelectorAll('tbody tr');
+    expect(rows[0].textContent).not.toContain('Sin stock registrado');
+    expect(rows[1].querySelector('.badge-no-stock').textContent).toContain('Sin stock registrado');
+  });
+
   it('POS-07: no anula una venta anulada ni con motivo de bloqueo', () => {
     const emitted: Sale[] = [];
     component.voidSale.subscribe(s => emitted.push(s));

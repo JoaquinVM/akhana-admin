@@ -45,8 +45,25 @@ public record SaleResponse(
     // CAJ-11: day it counts for (the day of its session); createdAt is the real time it was recorded
     LocalDate operationDate,
     // POS-04 (097): rounding of the cash paid to Bs 0.10, already inside totalAmount
-    BigDecimal cashRounding
+    BigDecimal cashRounding,
+    // INV-10 (D1): sold confirming «¿Vender igual?» with more than the recorded stock
+    boolean negativeStockConfirmed
 ) {
+    /** Without the INV-10 mark: a sale that never went below the recorded stock. */
+    public SaleResponse(UUID id, String saleNumber, UUID cashSessionId, Long sessionNumber, SaleStatus status,
+                        BigDecimal subtotalAmount, BigDecimal discountItemsTotal, BigDecimal globalDiscountAmount,
+                        BigDecimal discountTotal, BigDecimal totalAmount, PaymentMethod paymentMethod,
+                        BigDecimal amountCash, BigDecimal amountQr, BigDecimal amountReceived, BigDecimal changeGiven,
+                        String description, String createdBy, Instant createdAt, Instant voidedAt, String voidedBy,
+                        String voidReason, List<SaleItemResponse> items, SaleType saleType, UUID customerId,
+                        String customerName, BigDecimal creditAmount, boolean historical, LocalDate operationDate,
+                        BigDecimal cashRounding) {
+        this(id, saleNumber, cashSessionId, sessionNumber, status, subtotalAmount, discountItemsTotal,
+            globalDiscountAmount, discountTotal, totalAmount, paymentMethod, amountCash, amountQr, amountReceived,
+            changeGiven, description, createdBy, createdAt, voidedAt, voidedBy, voidReason, items, saleType, customerId,
+            customerName, creditAmount, historical, operationDate, cashRounding, false);
+    }
+
     public SaleResponse(
         UUID id,
         String saleNumber,
@@ -86,7 +103,8 @@ public record SaleResponse(
             BigDecimal.ZERO,
             false,
             null,
-            BigDecimal.ZERO
+            BigDecimal.ZERO,
+            false
         );
     }
 
@@ -137,7 +155,8 @@ public record SaleResponse(
             sale.getCreditAmount(),
             sale.isHistorical(),
             sale.getOperationDate(),
-            sale.getCashRounding()
+            sale.getCashRounding(),
+            sale.isNegativeStockConfirmed()
         );
     }
 }
