@@ -399,6 +399,7 @@ public class InventoryServiceImpl implements InventoryService {
         boolean controlled = CONTROLLED.equals(status);
         // INV-04: the minimum of what controls its stock or waits for its first count
         StockMinimums.Minimum minimum = NOT_CONTROLLED_STATUS.equals(status) ? null : minimums.minimumOf(p);
+        BigDecimal onItsWay = incoming != null ? incoming : ZERO_QTY;
         BigDecimal quantity = controlled ? Objects.requireNonNullElse(p.getStockQuantity(), ZERO_QTY) : null;
         return new StockItemResponse(p.getId(), p.getCode(), p.getName(),
             p.getCategory() != null ? p.getCategory().getId() : null,
@@ -411,7 +412,8 @@ public class InventoryServiceImpl implements InventoryService {
             packagesOf(p),
             minimum != null ? minimum.minimum() : null,
             minimum != null ? minimum.suggested() : null,
-            minimum != null && minimum.isManual());
+            minimum != null && minimum.isManual(),
+            controlled && minimum != null && StockMinimums.isBelow(p, quantity, onItsWay, minimum));
     }
 
     static List<StockItemResponse.PackageItem> packagesOf(Product p) {

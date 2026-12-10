@@ -282,6 +282,22 @@ class ReplenishmentIntegrationTest {
     }
 
     @Test
+    @DisplayName("INV-19: un producto inactivo no se pide: ni Para pedir lo lista ni Existencias lo marca bajo el mínimo")
+    void inactiveIsNotOrdered() {
+        ProductResponse tea = product("TEA", "2.00", "4.00", null);
+        sell(tea.id(), "30");
+        assertThat(stockRow(tea.id()).belowMinimum()).isTrue();
+        assertThat(reorderRow(tea.id())).isNotNull();
+
+        jdbc.update("UPDATE products SET status = 'INACTIVO' WHERE id = ?", tea.id());
+        next();
+        StockItemResponse row = stockRow(tea.id());
+        assertThat(row.minimum()).isEqualByComparingTo("7");
+        assertThat(row.belowMinimum()).isFalse();
+        assertThat(reorderRow(tea.id())).isNull();
+    }
+
+    @Test
     @DisplayName("INV-19: un producto de otro proveedor no entra en el pedido")
     void orderRejectsOtherSupplier() {
         ProductResponse tea = product("TEA", "2.50", "4.00", null);

@@ -97,8 +97,11 @@ public class CycleCountServiceImpl implements CycleCountService {
 
     Plan plan(LocalDate today) {
         Instant startOfToday = today.atStartOfDay(StoreFormat.STORE_ZONE).toInstant();
+        // What controls its stock since before today: a first count confirmed today changes neither the classes, nor the
+        // quota, nor the list of the day
         List<Product> products = productRepository.findByStatusNotOrderByNameAsc(ProductStatus.ELIMINADO).stream()
             .filter(p -> InventoryServiceImpl.CONTROLLED.equals(InventoryServiceImpl.statusOf(p)))
+            .filter(p -> p.getStockStartedAt().isBefore(startOfToday))
             .toList();
         // Up to yesterday, so the classes do not change during the day
         Map<UUID, ProductSales.Sums> sales = ProductSales.normalSalesByProduct(
@@ -118,11 +121,7 @@ public class CycleCountServiceImpl implements CycleCountService {
             perClass.merge(abcClass, 1, Integer::sum);
             Instant[] lines = counted.getOrDefault(p.getId(), new Instant[2]);
             // The last count before today, or the initial load (or the creation in the V2), whichever is later
-            Instant baseline = latest(lines[0], p.getStockStartedAt() != null && p.getStockStartedAt().isBefore(startOfToday)
-                ? p.getStockStartedAt() : null);
-            if (baseline == null) {
-                continue;
-            }
+            Instant baseline = latest(lines[0], p.getStockStartedAt());
             LocalDate dueDate = StoreFormat.storeDay(baseline).plusDays(abcClass.days);
             long overdue = ChronoUnit.DAYS.between(dueDate, today);
             if (overdue >= 0) {
