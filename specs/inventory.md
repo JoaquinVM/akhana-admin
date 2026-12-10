@@ -363,7 +363,8 @@ Ejemplo: Barra Chia, mínimo 5, venta diaria 0,5, stock 2, nada por llegar; la �
 | Al empaque de la última compra | 1 Caja ×12 = 12 u, a 12 × Bs 2,00 = Bs 24,00 |
 
 - **Cuando** se abre **entonces** lista, por proveedor y por nombre, los productos activos que controlan stock con stock
-  + por llegar menor que su mínimo (un mínimo de 0 no se pide nunca). Cada fila muestra stock, por llegar, mínimo
+  + por llegar menor que su mínimo (un mínimo de 0 no se pide nunca); Existencias marca «Bajo el mínimo» con la misma
+  regla. Cada fila muestra stock, por llegar, mínimo
   (sugerido o a mano, que se cambia ahí mismo), venta diaria, lo sugerido y su costo estimado. Los productos sin
   proveedor van al final y no se piden desde aquí.
 - **Cuando** se sugiere **entonces** se llega al mínimo más los días que cubre el pedido (14: si solo se llegara al
@@ -394,7 +395,8 @@ Ejemplo: Barra Chia, mínimo 5, venta diaria 0,5, stock 2, nada por llegar; la �
   cupo del día: A ÷ 14 + B ÷ 30 + C ÷ 90 hacia arriba (28 A, 60 B y 450 C: 9 por día). Lo que no entra espera los
   próximos días. Los «Por contar» van por el arranque por categorías, no por aquí.
 - **Cuando** se cuenta durante el día **entonces** la lista no cambia: se calcula con lo de antes de hoy, y lo contado
-  hoy sigue marcado «Contado hoy».
+  hoy sigue marcado «Contado hoy». Lo que empieza a controlar stock hoy (creado o con su primer conteo) entra mañana en
+  las clases, el cupo y la lista.
 - **Cuando** se pulsa «Contar estos» **entonces** empieza un conteo cíclico con lo que falta de la lista, a ciegas como
   cualquier conteo (INV-05). Hay uno abierto a la vez («Ya hay un conteo cíclico abierto: el Conteo #N.»); con todo
   contado, «Hoy no quedan productos para contar.»

@@ -89,7 +89,8 @@ Reemplaza Resumen Ventas. Una fila por proveedor con sus meses debajo y su total
 - **Cuando** se asigna una línea a un proveedor **entonces** se usa el proveedor actual del producto (todo producto
   tiene uno); solo las líneas históricas sin proveedor (FIN-11) van en «Sin proveedor».
 - **Cuando** una venta tiene descuento general **entonces** se reparte entre sus líneas en proporción a su
-  subtotal (el resto por redondeo va a la línea de mayor subtotal), así la suma de todos los proveedores del día
+  subtotal (el resto por redondeo va a la línea de mayor subtotal y, en un empate, a la del producto primero por
+  nombre, así no depende del orden en que la base devuelve las líneas), así la suma de todos los proveedores del día
   es igual al total de ventas por día.
 - **Cuando** se calcula el margen **entonces** se usa solo lo normal: las ventas al costo no bajan el margen
   (CON-03).
