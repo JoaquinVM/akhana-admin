@@ -126,13 +126,34 @@ public class Purchase {
     @Builder.Default
     private List<PurchaseRevision> revisions = new ArrayList<>();
 
+    // INV-16: what the returns to the supplier took off what is owed for the purchase
+    @Column(name = "returned_amount", nullable = false, precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal returnedAmount = BigDecimal.ZERO.setScale(2);
+
+    // INV-16: its returns to the supplier, oldest first
+    @OneToMany(mappedBy = "purchase")
+    @OrderBy("createdAt")
+    @Builder.Default
+    private List<SupplierReturn> supplierReturns = new ArrayList<>();
+
+    /** COM-04 with INV-16: what is owed for the lines once the returns to the supplier are taken off. */
+    public BigDecimal getOwedAmount() {
+        return itemsTotal.subtract(returnedAmount != null ? returnedAmount : BigDecimal.ZERO);
+    }
+
     public BigDecimal getBalance() {
-        BigDecimal balance = itemsTotal.subtract(paidAmount);
+        BigDecimal balance = getOwedAmount().subtract(paidAmount);
         return balance.signum() > 0 ? balance : BigDecimal.ZERO.setScale(2);
     }
 
+    /** INV-16: it has returns to the supplier that were not voided. */
+    public boolean hasActiveReturns() {
+        return supplierReturns.stream().anyMatch(SupplierReturn::isActive);
+    }
+
     public PurchasePaymentStatus getPaymentStatus() {
-        if (paidAmount.compareTo(itemsTotal) >= 0) {
+        if (paidAmount.compareTo(getOwedAmount()) >= 0) {
             return PurchasePaymentStatus.PAGADO;
         }
         if (paidAmount.signum() > 0) {

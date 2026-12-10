@@ -82,4 +82,10 @@ public interface InventoryService {
     KardexResponse getKardex(UUID productId, LocalDate from, LocalDate to);
 
     KardexResponse adjust(UUID productId, StockAdjustmentRequest request, String username);
+
+    /** INV-16: each line of the return leaves the stock at the cost its purchase line entered with (D6). */
+    void recordSupplierReturn(com.akhana.akhana_admin.model.SupplierReturn supplierReturn, String username);
+
+    /** INV-16, RG-03: a voided return to the supplier brings back what left, at the value it left with. */
+    void reverseSupplierReturn(com.akhana.akhana_admin.model.SupplierReturn supplierReturn, String reason, String username);
 }

@@ -13,6 +13,11 @@ import java.util.UUID;
 @Repository
 public interface SupplierRepository extends JpaRepository<Supplier, UUID> {
 
+    // INV-16: its credit is taken or given back one operation at a time; locked after the purchase (T-14)
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM Supplier s WHERE s.id = :id")
+    java.util.Optional<Supplier> findByIdForUpdate(@Param("id") UUID id);
+
     List<Supplier> findByStatusNotOrderByNameAsc(SupplierStatus status);
 
     List<Supplier> findByStatusOrderByNameAsc(SupplierStatus status);

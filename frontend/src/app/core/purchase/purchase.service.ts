@@ -12,6 +12,8 @@ import {
   PurchasePaymentRequest,
   PurchaseRequest,
   PurchaseUpdateRequest,
+  SupplierCredit,
+  SupplierReturnRequest,
   VoidPurchaseRequest
 } from './models/purchase.models';
 
@@ -81,6 +83,20 @@ export class PurchaseService {
 
   voidPayment(purchaseId: string, paymentId: string, request: VoidPurchaseRequest): Observable<Purchase> {
     return this.http.post<Purchase>(`${this.apiUrl}/${purchaseId}/payments/${paymentId}/void`, request);
+  }
+
+  // INV-16: return to the supplier from a delivered purchase, and its void
+  registerReturn(purchaseId: string, request: SupplierReturnRequest): Observable<Purchase> {
+    return this.http.post<Purchase>(`${this.apiUrl}/${purchaseId}/returns`, request);
+  }
+
+  voidReturn(purchaseId: string, returnId: string, request: VoidPurchaseRequest): Observable<Purchase> {
+    return this.http.post<Purchase>(`${this.apiUrl}/${purchaseId}/returns/${returnId}/void`, request);
+  }
+
+  // INV-16: the credit returns left with the supplier, which its next purchase takes
+  getSupplierCredit(supplierId: string): Observable<SupplierCredit> {
+    return this.http.get<SupplierCredit>(`${this.apiUrl}/supplier-credit`, { params: new HttpParams().set('supplierId', supplierId) });
   }
 
   getPaymentAccounts(): Observable<PaymentAccount[]> {

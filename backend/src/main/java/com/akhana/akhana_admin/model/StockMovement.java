@@ -85,6 +85,14 @@ public class StockMovement {
     @Column(name = "stock_count_line_id", updatable = false)
     private UUID stockCountLineId;
 
+    // INV-13: the customer return that brought it back (and its waste, when it did not go back to sale)
+    @Column(name = "customer_return_id", updatable = false)
+    private UUID customerReturnId;
+
+    // INV-16: the line of a return to the supplier
+    @Column(name = "supplier_return_item_id", updatable = false)
+    private UUID supplierReturnItemId;
+
     @Column(name = "created_by", nullable = false, length = 100, updatable = false)
     private String createdBy;
 

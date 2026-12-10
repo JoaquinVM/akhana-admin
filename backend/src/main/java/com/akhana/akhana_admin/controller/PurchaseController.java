@@ -6,6 +6,7 @@ import com.akhana.akhana_admin.model.PurchasePaymentStatus;
 import com.akhana.akhana_admin.model.PurchaseStatus;
 import com.akhana.akhana_admin.model.User;
 import com.akhana.akhana_admin.service.PurchaseService;
+import com.akhana.akhana_admin.service.SupplierReturnService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,7 @@ import java.util.UUID;
 public class PurchaseController {
 
     private final PurchaseService purchaseService;
+    private final SupplierReturnService supplierReturnService;
 
     @GetMapping
     public ResponseEntity<List<PurchaseResponse>> getPurchases(
@@ -111,6 +113,31 @@ public class PurchaseController {
             @Valid @RequestBody VoidPurchaseRequest request,
             Authentication authentication) {
         return ResponseEntity.ok(purchaseService.voidPayment(id, paymentId, request, extractUsername(authentication)));
+    }
+
+    // INV-16: a return to the supplier from a delivered purchase
+    @PostMapping("/{id}/returns")
+    public ResponseEntity<PurchaseResponse> registerReturn(
+            @PathVariable UUID id,
+            @Valid @RequestBody SupplierReturnRequest request,
+            Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(supplierReturnService.registerReturn(id, request, extractUsername(authentication)));
+    }
+
+    @PostMapping("/{id}/returns/{returnId}/void")
+    public ResponseEntity<PurchaseResponse> voidReturn(
+            @PathVariable UUID id,
+            @PathVariable UUID returnId,
+            @Valid @RequestBody VoidPurchaseRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(supplierReturnService.voidReturn(id, returnId, request, extractUsername(authentication)));
+    }
+
+    // INV-16: the credit returns left with the supplier, which its next purchase takes
+    @GetMapping("/supplier-credit")
+    public ResponseEntity<SupplierCreditResponse> getSupplierCredit(@RequestParam UUID supplierId) {
+        return ResponseEntity.ok(supplierReturnService.getCredit(supplierId));
     }
 
     private String extractUsername(Authentication authentication) {

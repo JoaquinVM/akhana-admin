@@ -80,6 +80,14 @@ class PurchaseServiceTest {
     // The store's clock; a test of a day boundary fixes it and builds the service again
     private Clock clock = Clock.system(StoreFormat.STORE_ZONE);
 
+    // INV-16: no supplier has a credit from returns in these tests
+    private static SupplierReturnRepository noSupplierCredit() {
+        SupplierReturnRepository returns = mock(SupplierReturnRepository.class);
+        when(returns.sumActiveCredit(any())).thenReturn(BigDecimal.ZERO);
+        when(returns.sumCreditUsed(any())).thenReturn(BigDecimal.ZERO);
+        return returns;
+    }
+
     @BeforeEach
     void setUp() {
         ProductPresentationServiceImpl presentationService = new ProductPresentationServiceImpl(presentationRepository,
@@ -89,7 +97,7 @@ class PurchaseServiceTest {
             financialTransactionRepository, new ExpectedCashCalculator(financialTransactionRepository), creditorRepository,
             purchaseReadingRepository, purchasePhotoRepository, purchaseShippingChargeRepository, creditorRepaymentItemRepository,
             presentationService, new TransactionTemplate(mock(PlatformTransactionManager.class)),
-            mock(com.akhana.akhana_admin.service.InventoryService.class), clock);
+            mock(com.akhana.akhana_admin.service.InventoryService.class), noSupplierCredit(), clock);
 
         supplier = Supplier.builder().id(UUID.randomUUID()).name("Granel").code("GR").status(SupplierStatus.ACTIVO).build();
         nuts = Product.builder().id(UUID.randomUUID()).code("NUE-1").name("Nueces").saleUnit(SaleUnit.KILOGRAM)

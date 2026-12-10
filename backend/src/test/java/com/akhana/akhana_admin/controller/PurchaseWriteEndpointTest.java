@@ -37,12 +37,18 @@ class PurchaseWriteEndpointTest extends WriteEndpointTestSupport {
     @MockitoBean
     private PurchaseService purchaseService;
 
+    @MockitoBean
+    private com.akhana.akhana_admin.service.SupplierReturnService supplierReturnService;
+
     // One case per write endpoint: everything else in the body is valid, so the message is that field's alone
     static Stream<Arguments> invalidBodies() {
         return Stream.of(
             Arguments.of("POST", "/api/purchases",
                 "{\"supplierId\": \"%s\", \"items\": []}".formatted(ID),
                 "El pedido debe tener al menos una línea."),
+            // INV-16: a return needs what goes back
+            Arguments.of("POST", "/api/purchases/" + ID + "/returns", "{\"lines\": []}",
+                "Elige qué se devuelve al proveedor."),
             Arguments.of("PUT", "/api/purchases/" + ID,
                 "{\"supplierId\": \"%s\", \"items\": [%s], \"reason\": \"  \"}".formatted(ID, LINE),
                 "El motivo del cambio es obligatorio."),

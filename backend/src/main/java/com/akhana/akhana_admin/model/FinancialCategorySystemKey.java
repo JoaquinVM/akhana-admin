@@ -11,5 +11,9 @@ public enum FinancialCategorySystemKey {
     /** Ajuste (expense): shortage recorded when closing the cash session (CAJ-09). */
     CASH_SHORTAGE,
     /** Pago a tercero: repayment of third-party sales to their owner (POS-13). */
-    THIRD_PARTY_PAYMENT
+    THIRD_PARTY_PAYMENT,
+    /** Devolución: money given back to a customer from Caja (INV-13). */
+    CUSTOMER_RETURN,
+    /** Devolución de proveedor (income): money a supplier gives back for a return (INV-16). */
+    SUPPLIER_REFUND
 }

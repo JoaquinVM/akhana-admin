@@ -13,7 +13,11 @@ public enum StockMovementType {
     CONSUMPTION_VOID("Consumo anulado"),
     COUNT_ADJUSTMENT("Ajuste por conteo"),
     ADJUSTMENT("Ajuste"),
-    AVERAGE_RESET("Ajuste del promedio");
+    AVERAGE_RESET("Ajuste del promedio"),
+    CUSTOMER_RETURN("Devolución de cliente"),
+    CUSTOMER_RETURN_VOID("Devolución de cliente anulada"),
+    SUPPLIER_RETURN("Devolución a proveedor"),
+    SUPPLIER_RETURN_VOID("Devolución a proveedor anulada");
 
     private final String label;
 

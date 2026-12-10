@@ -402,6 +402,14 @@
       </div>
     </div>
 
+    @if (!isEdit() && creditApplied() > 0) {
+      <!-- INV-16 (D8): the credit a return left with this supplier pays part of this purchase -->
+      <div class="alert alert-success supplier-credit" role="status">
+        <span>Saldo a favor con este proveedor: Bs {{ supplierCredit() | number:'1.2-2' }}. Se descuentan
+          Bs {{ creditApplied() | number:'1.2-2' }} de este pedido como pago «Saldo a favor».</span>
+      </div>
+    }
+
     @if (!isEdit()) {
     <div class="form-grid form-grid-3">
       <div class="form-group">
@@ -435,7 +443,7 @@
           <input id="purchase-initial-amount" type="number" min="0.01" step="0.01" class="form-control no-spinner"
                  name="initialPaymentAmount" (focus)="$any($event.target).select()"
                  [ngModel]="initialPaymentInput()" (ngModelChange)="initialPaymentAmount.set($event)" />
-          <span class="form-hint">Hasta el total de las líneas, Bs {{ itemsTotal() | number:'1.2-2' }}.</span>
+          <span class="form-hint">Hasta {{ creditApplied() > 0 ? 'lo que falta después del saldo a favor' : 'el total de las líneas' }}, Bs {{ payableTotal() | number:'1.2-2' }}.</span>
         </div>
       }
     </div>

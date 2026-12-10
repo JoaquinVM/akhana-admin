@@ -149,6 +149,8 @@ export class PurchaseFormModalComponent {
   // COM-19: what was typed in the amount, null if it was emptied; undefined until someone types, and the lines total applies
   initialPaymentAmount = signal<number | null | undefined>(undefined);
   lines = signal<PurchaseLineDraft[]>([]);
+  // INV-16: the credit returns left with the supplier of a new purchase; the server takes it as a «Saldo a favor» payment
+  supplierCredit = signal<number>(0);
   // COM-28: the product chosen in the search enters as a bonus (a product that is not in the purchase)
   bonusMode = signal<boolean>(false);
   private bonusKeys = 0;
@@ -196,6 +198,10 @@ export class PurchaseFormModalComponent {
   private sellPrices = computed(() => new Map(this.products().map(p => [p.id, p.sellPrice])));
 
   itemsTotal = computed(() => round2(this.lines().reduce((sum, line) => sum + this.lineSubtotal(line), 0)));
+  // INV-16 (D8): what the supplier's credit pays of this new purchase, before any other payment
+  creditApplied = computed(() => this.isEdit() ? 0 : round2(Math.min(this.supplierCredit(), this.itemsTotal())));
+  // What is left to pay once the credit is taken: the most the first payment can be
+  payableTotal = computed(() => round2(this.itemsTotal() - this.creditApplied()));
   totalAmount = computed(() => round2(this.itemsTotal() + (Number(this.shippingCost()) || 0)));
   // COM-19: the amount shown and sent: the typed one or, until someone types, the lines total (shipping is paid apart)
   initialPaymentValue = computed<number | null>(() => {
@@ -203,7 +209,7 @@ export class PurchaseFormModalComponent {
     if (typed !== undefined) {
       return typed;
     }
-    return this.itemsTotal() > 0 ? this.itemsTotal() : null;
+    return this.payableTotal() > 0 ? this.payableTotal() : null;
   });
   // The lines total reads 300.00 in the field; a typed amount stays as it was written
   initialPaymentInput = computed<number | string | null>(() => {
@@ -269,6 +275,28 @@ export class PurchaseFormModalComponent {
           this.loadProducts();
         });
       }
+    });
+    // INV-16: a new purchase to a supplier with a credit says how much of it the credit pays
+    effect(() => {
+      const supplierId = this.supplierId();
+      const open = this.isOpen() && !this.isEdit();
+      untracked(() => this.loadSupplierCredit(open ? supplierId : ''));
+    });
+  }
+
+  private loadSupplierCredit(supplierId: string): void {
+    this.supplierCredit.set(0);
+    if (!supplierId) {
+      return;
+    }
+    this.purchaseService.getSupplierCredit(supplierId).subscribe({
+      next: credit => {
+        if (this.supplierId() === supplierId) {
+          this.supplierCredit.set(Number(credit.credit) || 0);
+        }
+      },
+      // Without it the server still takes the credit; the form only fails to say so
+      error: () => this.supplierCredit.set(0)
     });
   }
 

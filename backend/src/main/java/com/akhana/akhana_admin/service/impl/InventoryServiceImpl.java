@@ -347,6 +347,72 @@ public class InventoryServiceImpl implements InventoryService {
     }
 
     // ---------------------------------------------------------------------------------------------------------------
+    // Returns to the supplier (INV-16)
+
+    @Override
+    public void recordSupplierReturn(SupplierReturn supplierReturn, String username) {
+        List<SupplierReturnItem> moving = supplierReturn.getItems().stream()
+            .filter(item -> item.getProduct().controlsStockNow())
+            .toList();
+        if (moving.isEmpty()) {
+            return;
+        }
+        Map<UUID, List<StockMovement>> lineRows = stockMovementRepository.findByPurchaseItemIdInOrderBySeqAsc(
+                moving.stream().map(item -> item.getPurchaseItem().getId()).toList())
+            .stream().collect(Collectors.groupingBy(StockMovement::getPurchaseItemId));
+        Map<UUID, ProductStock> stocks = ledger.lock(moving.stream().map(item -> item.getProduct().getId()).toList());
+        String comment = "Devuelto a " + supplierReturn.getSupplier().getName() + " · "
+            + supplierReturn.getPurchase().getPurchaseNumber();
+        for (SupplierReturnItem item : moving) {
+            ProductStock stock = stocks.get(item.getProduct().getId());
+            BigDecimal quantity = item.getBaseQuantity();
+            BigDecimal enteredQty = ZERO_QTY;
+            BigDecimal enteredValue = ZERO_MONEY;
+            for (StockMovement row : lineRows.getOrDefault(item.getPurchaseItem().getId(), List.of())) {
+                enteredQty = enteredQty.add(row.getQuantity());
+                enteredValue = enteredValue.add(row.getValue());
+            }
+            // D6: the cost its line entered with, shipping included; a line that never entered (it arrived before the
+            // product's first count) leaves at the average of the moment
+            BigDecimal value = enteredQty.signum() > 0
+                ? quantity.multiply(enteredValue).divide(enteredQty, 2, RoundingMode.HALF_UP)
+                : quantity.multiply(averageCostOf(stock, item.getProduct())).setScale(2, RoundingMode.HALF_UP);
+            ledger.exitWithValue(stock, StockMovementType.SUPPLIER_RETURN, quantity, value, ZERO_MONEY,
+                InventoryLedger.Source.builder().reference(supplierReturn.getReturnNumber()).comment(comment)
+                    .supplierReturnItemId(item.getId()).username(username).build());
+        }
+    }
+
+    @Override
+    public void reverseSupplierReturn(SupplierReturn supplierReturn, String reason, String username) {
+        Map<UUID, SupplierReturnItem> items = new HashMap<>();
+        supplierReturn.getItems().stream().filter(item -> item.getProduct().controlsStockNow())
+            .forEach(item -> items.put(item.getId(), item));
+        if (items.isEmpty()) {
+            return;
+        }
+        List<StockMovement> rows = stockMovementRepository.findBySupplierReturnItemIdInOrderBySeqAsc(items.keySet());
+        Map<UUID, BigDecimal[]> byItem = new LinkedHashMap<>();
+        for (StockMovement row : rows) {
+            BigDecimal[] sums = byItem.computeIfAbsent(row.getSupplierReturnItemId(), k -> new BigDecimal[]{ZERO_QTY, ZERO_MONEY});
+            sums[0] = sums[0].add(row.getQuantity());
+            sums[1] = sums[1].add(row.getValue());
+        }
+        byItem.entrySet().removeIf(e -> e.getValue()[0].signum() >= 0);
+        if (byItem.isEmpty()) {
+            return;
+        }
+        Map<UUID, ProductStock> stocks = ledger.lock(byItem.keySet().stream()
+            .map(id -> items.get(id).getProduct().getId()).toList());
+        for (Map.Entry<UUID, BigDecimal[]> entry : byItem.entrySet()) {
+            ledger.entry(stocks.get(items.get(entry.getKey()).getProduct().getId()), StockMovementType.SUPPLIER_RETURN_VOID,
+                entry.getValue()[0].negate(), entry.getValue()[1].negate(),
+                InventoryLedger.Source.builder().reference(supplierReturn.getReturnNumber()).comment(reason)
+                    .supplierReturnItemId(entry.getKey()).username(username).build());
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
     // Products (CAT-05)
 
     @Override
