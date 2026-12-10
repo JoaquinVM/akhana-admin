@@ -78,4 +78,17 @@ describe('SalesByDayReportComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('La fecha desde no puede ser posterior a la fecha hasta.');
   });
+  it('INV-13: muestra las devoluciones del día y las ventas netas', () => {
+    reportService.getSalesByDay.mockReturnValue(of({
+      ...report,
+      months: [{ month: '2026-07', days: [row('2026-07-17', { returnsTotal: 45, netTotal: 2804 })], totals: row(null) }]
+    }));
+    component.load();
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('Devoluciones');
+    expect(text).toContain('Ventas netas');
+    expect(text).toContain('− 45.00');
+    expect(text).toContain('Bs 2,804.00');
+  });
 });

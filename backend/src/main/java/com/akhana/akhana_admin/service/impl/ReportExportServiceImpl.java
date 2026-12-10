@@ -60,11 +60,12 @@ public class ReportExportServiceImpl implements ReportExportService {
     public ReportFile exportSalesByDay(LocalDate from, LocalDate to) {
         SalesByDayReportResponse report = reportService.getSalesByDay(from, to);
         return write("sales-by-day", report.from(), report.to(), book -> {
-            SheetWriter sheet = book.sheet("Ventas por día", title("Ventas por día", report.from(), report.to()), 15);
+            SheetWriter sheet = book.sheet("Ventas por día", title("Ventas por día", report.from(), report.to()), 17);
             sheet.groups(new Group("", 1), new Group("Ventas normales", 6), new Group("Ventas al costo", 3),
-                    new Group("", 3), new Group("Total", 2));
+                    new Group("", 3), new Group("Total", 2), new Group("Devoluciones", 2));
             sheet.headers("Día", "Ventas", "Cantidad", "Total", "Costo", "Utilidad", "Margen", "Ventas", "Cantidad",
-                    "Total", "Por asignar", "Sin identificar", "De terceros", "Total", "Utilidad");
+                    "Total", "Por asignar", "Sin identificar", "De terceros", "Total", "Utilidad", "Devoluciones",
+                    "Ventas netas");
             for (SalesByDayReportResponse.Month month : report.months()) {
                 month.days().forEach(day -> sheet.row(false, salesByDayCells(Value.date(day.date()), day)));
                 sheet.row(true, salesByDayCells(Value.text("Total " + monthLabel(month.month())), month.totals()));
@@ -222,7 +223,8 @@ public class ReportExportServiceImpl implements ReportExportService {
                 Value.money(row.normalTotal()), Value.money(row.normalCost()), Value.money(row.normalProfit()),
                 Value.percent(row.normalMargin()), Value.count(row.atCostSales()), Value.quantity(row.atCostQuantity()),
                 Value.money(row.atCostTotal()), Value.money(row.pendingTotal()), Value.money(row.unidentifiedTotal()),
-                Value.money(row.thirdPartyTotal()), Value.money(row.total()), Value.money(row.profit())};
+                Value.money(row.thirdPartyTotal()), Value.money(row.total()), Value.money(row.profit()),
+                Value.money(row.returnsTotal()), Value.money(row.netTotal())};
     }
 
     private static Value[] salesBySupplierCells(Value label, SalesBySupplierReportResponse.Row row) {

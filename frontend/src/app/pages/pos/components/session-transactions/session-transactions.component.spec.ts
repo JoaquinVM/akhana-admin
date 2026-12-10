@@ -9,6 +9,10 @@ import {
 } from './session-transactions.component';
 import { FinancialTransactionService } from '../../../../core/finance/financial-transaction.service';
 import { Sale } from '../../../../core/cash/models/cash.models';
+import { signal } from '@angular/core';
+import { CustomerReturnService } from '../../../../core/customer-return/customer-return.service';
+import { ProductService } from '../../../../core/product/product.service';
+import { CashService } from '../../../../core/cash/cash.service';
 
 describe('SessionTransactionsComponent', () => {
   let fixture: ComponentFixture<SessionTransactionsComponent>;
@@ -30,7 +34,13 @@ describe('SessionTransactionsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SessionTransactionsComponent],
-      providers: [{ provide: FinancialTransactionService, useValue: { voidCashExpense: vi.fn().mockReturnValue(of({})) } }]
+      providers: [
+        { provide: FinancialTransactionService, useValue: { voidCashExpense: vi.fn().mockReturnValue(of({})) } },
+        // INV-13: the returns tab loads its own list
+        { provide: CustomerReturnService, useValue: { getSessionReturns: vi.fn().mockReturnValue(of([])) } },
+        { provide: ProductService, useValue: { getProducts: vi.fn().mockReturnValue(of([])) } },
+        { provide: CashService, useValue: { currentSession: signal<any>(null), getCurrentSession: vi.fn().mockReturnValue(of(null)) } }
+      ]
     }).compileComponents();
     fixture = TestBed.createComponent(SessionTransactionsComponent);
     component = fixture.componentInstance;
@@ -186,5 +196,10 @@ describe('SessionTransactionsComponent', () => {
     fixture.componentRef.setInput('canOperate', false);
     fixture.detectChanges();
     expect(fixture.debugElement.query(By.css('.btn-delete')).nativeElement.disabled).toBe(true);
+  });
+  it('INV-13: la pestaña Devoluciones muestra las devoluciones de la caja', () => {
+    component.setActiveTab('DEVOLUCIONES');
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.css('app-customer-returns'))).not.toBeNull();
   });
 });

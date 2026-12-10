@@ -347,6 +347,54 @@ public class InventoryServiceImpl implements InventoryService {
     }
 
     // ---------------------------------------------------------------------------------------------------------------
+    // Customer returns (INV-13)
+
+    @Override
+    public void recordCustomerReturn(CustomerReturn customerReturn, String username) {
+        Product product = customerReturn.getProduct();
+        if (!product.controlsStockNow()) {
+            return;
+        }
+        ProductStock stock = ledger.lock(List.of(product.getId())).get(product.getId());
+        BigDecimal cost = averageCostOf(stock, product);
+        BigDecimal quantity = customerReturn.getQuantity();
+        boolean restock = Boolean.TRUE.equals(customerReturn.getRestock());
+        ledger.entry(stock, StockMovementType.CUSTOMER_RETURN, quantity, quantity.multiply(cost).setScale(2, RoundingMode.HALF_UP),
+            InventoryLedger.Source.builder().reference(customerReturn.getReturnNumber())
+                .comment(restock ? "Vuelve a la venta" : "Llegó como merma").customerReturnId(customerReturn.getId())
+                .username(username).build());
+        if (!restock) {
+            // D5: it does not stay in the stock, but the kardex keeps what came back and its value
+            ledger.exitAt(stock, StockMovementType.ADJUSTMENT, quantity, cost,
+                InventoryLedger.Source.builder().reference(customerReturn.getReturnNumber()).reason(StockAdjustmentReason.MERMA)
+                    .comment("Devolución de cliente como merma").customerReturnId(customerReturn.getId())
+                    .username(username).build());
+        }
+    }
+
+    @Override
+    public void reverseCustomerReturn(CustomerReturn customerReturn, String reason, String username) {
+        Product product = customerReturn.getProduct();
+        if (!product.controlsStockNow()) {
+            return;
+        }
+        BigDecimal quantity = ZERO_QTY;
+        BigDecimal value = ZERO_MONEY;
+        for (StockMovement row : stockMovementRepository.findByCustomerReturnIdOrderBySeqAsc(customerReturn.getId())) {
+            quantity = quantity.add(row.getQuantity());
+            value = value.add(row.getValue());
+        }
+        // As waste its rows add up to nothing, so the void moves nothing
+        if (quantity.signum() <= 0) {
+            return;
+        }
+        ProductStock stock = ledger.lock(List.of(product.getId())).get(product.getId());
+        ledger.exitWithValue(stock, StockMovementType.CUSTOMER_RETURN_VOID, quantity, value, ZERO_MONEY,
+            InventoryLedger.Source.builder().reference(customerReturn.getReturnNumber()).comment(reason)
+                .customerReturnId(customerReturn.getId()).username(username).build());
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
     // Returns to the supplier (INV-16)
 
     @Override

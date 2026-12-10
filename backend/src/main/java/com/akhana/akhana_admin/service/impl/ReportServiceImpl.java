@@ -43,6 +43,7 @@ public class ReportServiceImpl implements ReportService {
     private final SaleRepository saleRepository;
     private final FinancialTransactionRepository financialTransactionRepository;
     private final ConsumptionRepository consumptionRepository;
+    private final com.akhana.akhana_admin.repository.CustomerReturnRepository customerReturnRepository;
     // The store's clock (America/La_Paz): decides today, the month and the day a movement counts for
     private final Clock clock;
 
@@ -75,6 +76,11 @@ public class ReportServiceImpl implements ReportService {
                 // Each day's cost is rounded once; months and the range add up the rounded days
                 day.normalCost = day.normalCost.add(money((BigDecimal) row[5]));
             }
+        }
+        // INV-13: «Devoluciones» subtracts from the sales of the day of its session, also on a day without sales
+        for (Object[] row : customerReturnRepository.sumByDay(range.from(), range.to())) {
+            Sums day = days.computeIfAbsent((LocalDate) row[0], d -> new Sums());
+            day.returnsTotal = day.returnsTotal.add((BigDecimal) row[1]);
         }
 
         Map<YearMonth, List<LocalDate>> byMonth = new TreeMap<>();
@@ -427,8 +433,10 @@ public class ReportServiceImpl implements ReportService {
         BigDecimal pendingTotal = BigDecimal.ZERO;
         BigDecimal thirdPartyTotal = BigDecimal.ZERO;
         BigDecimal unidentifiedTotal = BigDecimal.ZERO;
+        BigDecimal returnsTotal = BigDecimal.ZERO;
 
         void add(Sums other) {
+            returnsTotal = returnsTotal.add(other.returnsTotal);
             pendingTotal = pendingTotal.add(other.pendingTotal);
             thirdPartyTotal = thirdPartyTotal.add(other.thirdPartyTotal);
             unidentifiedTotal = unidentifiedTotal.add(other.unidentifiedTotal);
@@ -448,10 +456,11 @@ public class ReportServiceImpl implements ReportService {
                 : null;
             // The store's sales include those waiting for their product and the unidentified ones, not the
             // third-party ones
+            BigDecimal total = money(normalTotal.add(atCostTotal).add(pendingTotal).add(unidentifiedTotal));
             return new Row(date, normalSales, quantity(normalQuantity), money(normalTotal), money(normalCost), profit,
                 margin, atCostSales, quantity(atCostQuantity), money(atCostTotal), money(pendingTotal),
-                money(unidentifiedTotal), money(thirdPartyTotal),
-                money(normalTotal.add(atCostTotal).add(pendingTotal).add(unidentifiedTotal)), profit);
+                money(unidentifiedTotal), money(thirdPartyTotal), total, profit, money(returnsTotal),
+                money(total.subtract(returnsTotal)));
         }
     }
 }

@@ -317,12 +317,15 @@ describe('PosComponent', () => {
     expect(viewPillGroup).toBeTruthy();
 
     const pills = viewPillGroup.queryAll(By.css('.view-pill'));
-    expect(pills.length).toBe(3);
+    // INV-13 added the fourth tab, Devoluciones (D11)
+    expect(pills.length).toBe(4);
     expect(pills[0].nativeElement.textContent).toContain('Ventas');
     expect(pills[0].nativeElement.classList.contains('active')).toBe(true);
     expect(pills[1].nativeElement.textContent).toContain('Compras');
     expect(pills[1].nativeElement.classList.contains('active')).toBe(false);
     expect(pills[2].nativeElement.textContent).toContain('Ingresos / Retiros');
+    expect(pills[3].nativeElement.textContent).toContain('Devoluciones');
+    expect(pills[3].nativeElement.classList.contains('active')).toBe(false);
 
     // Listado de ventas visible
     const salesTable = fixture.debugElement.query(By.css('.table'));

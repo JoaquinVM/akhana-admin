@@ -103,12 +103,14 @@
         [canOperate]="cs.status === 'ABIERTA'"
         [salesState]="salesState()"
         [expensesState]="expensesState()"
+        [sessionId]="cs.id"
         (registerSale)="navigateToRegisterSale()"
         (registerExpense)="openCashExpenseModal()"
         (viewDetail)="openDetailModal($event)"
         (voidSale)="openVoidModal($event)"
         (transfersChanged)="onCashTransfersChanged($event)"
-        (expensesChanged)="onCashExpensesChanged($event)" />
+        (expensesChanged)="onCashExpensesChanged($event)"
+        (returnsChanged)="onCashExpensesChanged($event)" />
     </div>
   }
 

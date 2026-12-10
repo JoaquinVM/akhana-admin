@@ -36,6 +36,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -72,7 +73,7 @@ class DashboardServiceTest {
     @BeforeEach
     void setUp() {
         ReportServiceImpl reportService = new ReportServiceImpl(saleRepository, financialTransactionRepository,
-                consumptionRepository, clock);
+                consumptionRepository, mock(com.akhana.akhana_admin.repository.CustomerReturnRepository.class), clock);
         dashboardService = new DashboardServiceImpl(reportService, dashboardRepository, saleRepository, consumptionRepository,
                 cashSessionService, financialSummaryService, purchaseService, creditorService, customerService,
                 cashNoAttentionDayRepository);

@@ -21,6 +21,10 @@ export interface SalesByDayRow {
   /** Normal + at cost + pending assignment + unidentified */
   total: number;
   profit: number;
+  /** INV-13: what customer returns gave back that day (by the day of their cash session) */
+  returnsTotal?: number;
+  /** INV-13: total minus returns */
+  netTotal?: number;
 }
 
 export interface SalesByDayMonth {

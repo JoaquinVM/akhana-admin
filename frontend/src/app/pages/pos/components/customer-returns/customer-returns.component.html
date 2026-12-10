@@ -1,0 +1,80 @@
+<div class="returns-header">
+  <span class="hint">Lo devuelto sale en efectivo de Caja y resta de las ventas del día.</span>
+  <button type="button" class="btn btn-primary btn-sm" [disabled]="!canOperate()" (click)="showForm.set(true)">
+    Registrar devolución
+  </button>
+</div>
+
+@if (state() === 'loading' && returns().length === 0) {
+  <div class="transactions-empty table-loading" role="status"><h4>Cargando las devoluciones de este turno…</h4></div>
+} @else if (state() === 'failed' && returns().length === 0) {
+  <div class="transactions-empty">
+    <h4>No se pudieron cargar las devoluciones de este turno</h4>
+    <p>Las registradas siguen guardadas. <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Reintentar</button></p>
+  </div>
+} @else if (returns().length === 0) {
+  <div class="transactions-empty">
+    <h4>No hay devoluciones en este turno</h4>
+  </div>
+} @else {
+  <div class="table-responsive">
+    <table class="table returns-table">
+      <thead>
+        <tr>
+          <th>Devolución</th>
+          <th>Producto</th>
+          <th>Qué pasó</th>
+          <th class="text-right">Monto</th>
+          <th class="text-right"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (ret of returns(); track ret.id) {
+          <tr [class.voided-row]="ret.status === 'ANULADO'">
+            <td>
+              {{ ret.returnNumber }}
+              <span class="hint">{{ ret.createdAt | date:'HH:mm' }} · {{ ret.createdBy }}</span>
+              @if (ret.status === 'ANULADO') {
+                <span class="hint">Anulada: {{ ret.voidReason }}</span>
+              }
+            </td>
+            <td>
+              {{ quantityText(ret) }} {{ ret.productName }}
+              @if (ret.comment) { <span class="hint">{{ ret.comment }}</span> }
+            </td>
+            <td>{{ ret.restock ? 'Vuelve a la venta' : 'Merma' }}</td>
+            <td class="text-right"><strong [class.line-through]="ret.status === 'ANULADO'">- Bs {{ ret.amount | number:'1.2-2' }}</strong></td>
+            <td class="text-right">
+              <button type="button" class="btn btn-ghost btn-sm"
+                      [disabled]="ret.status === 'ANULADO' || !canOperate()"
+                      [attr.aria-label]="'Anular devolución ' + ret.returnNumber"
+                      (click)="openVoid(ret)">Anular</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="returns-total">Devuelto en este turno: <strong>Bs {{ activeTotal() | number:'1.2-2' }}</strong></p>
+}
+
+<app-customer-return-modal [isOpen]="showForm()" (saved)="onSaved($event)" (close)="showForm.set(false)" />
+
+<app-modal [isOpen]="!!voidTarget()" title="Anular devolución"
+           [subtitle]="voidTarget() ? voidTarget()!.returnNumber + ' · Bs ' + (voidTarget()!.amount | number:'1.2-2') : ''"
+           (close)="closeVoid()">
+  <div class="void-body">
+    @if (voidError()) {
+      <div class="alert alert-danger" role="alert"><span>{{ voidError() }}</span></div>
+    }
+    <p>El dinero vuelve a Caja{{ voidTarget()?.restock ? ' y el producto sale del stock' : '' }}.</p>
+    <label class="form-label" for="return-void-reason">Motivo <span class="required-mark">*</span></label>
+    <input id="return-void-reason" class="form-control" maxlength="500" [ngModel]="voidReason()" (ngModelChange)="voidReason.set($event)" />
+    <div class="form-actions">
+      <button type="button" class="btn btn-ghost" (click)="closeVoid()">Cancelar</button>
+      <button type="button" class="btn btn-danger" [disabled]="isVoiding()" (click)="confirmVoid()">
+        {{ isVoiding() ? 'Anulando…' : 'Anular devolución' }}
+      </button>
+    </div>
+  </div>
+</app-modal>

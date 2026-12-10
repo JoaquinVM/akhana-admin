@@ -10,7 +10,7 @@ import transactionResponse from '../../../../../contracts/financial-transaction-
 const TRANSACTION_FIELDS = {
   id: true, type: true, amount: true, transactionDate: true, operationDate: true, description: true, notes: true,
   status: true, saleId: true, cashSessionId: true, purchaseId: true, creditorRepaymentId: true,
-  customerCollectionId: true, historical: true, sourceAccount: true, destinationAccount: true, category: true,
+  customerCollectionId: true, customerReturnId: true, supplierReturnId: true, historical: true, sourceAccount: true, destinationAccount: true, category: true,
   createdBy: true, createdAt: true, updatedBy: true, updatedAt: true, voidedBy: true, voidedAt: true, voidReason: true,
 } satisfies Record<keyof FinancialTransaction, true>;
 

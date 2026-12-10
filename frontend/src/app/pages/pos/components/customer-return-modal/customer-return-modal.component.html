@@ -1,0 +1,76 @@
+<app-modal [isOpen]="isOpen()" title="Devolución de cliente" subtitle="Sin buscar la venta: el dinero sale en efectivo de Caja"
+           (close)="onClose()">
+  <form class="return-form" (ngSubmit)="submit()" (keydown.enter)="onEnter($event)">
+    @if (error()) {
+      <div class="alert alert-danger" role="alert"><span>{{ error() }}</span></div>
+    }
+
+    <div class="form-group">
+      <label class="form-label" for="return-product">Producto <span class="required-mark">*</span></label>
+      @if (product(); as p) {
+        <div class="chosen-product">
+          <span><strong>{{ p.name }}</strong> <span class="hint">{{ p.code }} · Bs {{ p.sellPrice | number:'1.2-2' }}{{ isWeighted() ? '/kg' : '' }}</span></span>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="product.set(null)">Cambiar</button>
+        </div>
+      } @else {
+        <input id="return-product" type="text" class="form-control" name="search" data-return-search autocomplete="off"
+               placeholder="Buscar por código, nombre o proveedor…"
+               [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        @if (matches().length > 0) {
+          <ul class="return-matches" role="listbox">
+            @for (match of matches(); track match.id) {
+              <li>
+                <button type="button" class="match-item" (click)="choose(match)">
+                  <span>{{ match.name }}</span>
+                  <span class="hint">{{ match.code }} · Bs {{ match.sellPrice | number:'1.2-2' }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </div>
+
+    <div class="form-grid form-grid-2">
+      <div class="form-group">
+        <label class="form-label" for="return-quantity">Cantidad ({{ isWeighted() ? 'kg' : 'unidades' }}) <span class="required-mark">*</span></label>
+        <input id="return-quantity" type="number" class="form-control no-spinner" name="quantity" min="0"
+               [step]="isWeighted() ? 0.001 : 1" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="return-amount">Monto que se devuelve (Bs) <span class="required-mark">*</span></label>
+        <input id="return-amount" type="number" class="form-control no-spinner" name="amount" min="0.01" step="0.01"
+               [ngModel]="amount()" (ngModelChange)="onAmountChange($event)" />
+        @if (proposedAmount() !== null && !amountTyped()) {
+          <span class="form-hint">Propuesto con el precio de venta actual; cámbialo si se cobró otro.</span>
+        }
+        <app-cash-limit-warning [amount]="amount()" />
+      </div>
+    </div>
+
+    <fieldset class="restock-choice">
+      <legend>¿Qué pasa con el producto? <span class="required-mark">*</span></legend>
+      <label class="radio-label">
+        <input type="radio" name="restock" [value]="true" [ngModel]="restock()" (ngModelChange)="restock.set($event)" />
+        <span>Vuelve a la venta: entra al stock al costo promedio</span>
+      </label>
+      <label class="radio-label">
+        <input type="radio" name="restock" [value]="false" [ngModel]="restock()" (ngModelChange)="restock.set($event)" />
+        <span>Merma: no vuelve al stock</span>
+      </label>
+    </fieldset>
+
+    <div class="form-group">
+      <label class="form-label" for="return-comment">Comentario</label>
+      <input id="return-comment" class="form-control" name="comment" maxlength="500" placeholder="Ej.: venía vencido"
+             [ngModel]="comment()" (ngModelChange)="comment.set($event)" />
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-ghost" (click)="onClose()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+        {{ isSaving() ? 'Registrando…' : 'Registrar devolución' }}
+      </button>
+    </div>
+  </form>
+</app-modal>
