@@ -93,6 +93,14 @@ export class InventoryReportsComponent implements OnInit {
     return value == null ? '—' : stockQuantityText(value, row.saleUnit);
   }
 
+  // An average is not whole: «1.78» units or «0.367 kg»
+  average(value: number | null, row: InventoryReportRow): string {
+    if (value == null) return '—';
+    return row.saleUnit === 'KILOGRAM'
+      ? `${value.toFixed(3)} kg`
+      : value.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+
   ratio(value: number | null): string {
     return value == null ? '—' : value.toFixed(2);
   }

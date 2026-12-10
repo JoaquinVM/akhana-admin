@@ -79,6 +79,8 @@ class ReplenishmentIntegrationTest {
         ProductResponse product = productService.createProduct(new ProductRequest("IT" + tag + "-" + code,
             code + " " + tag, category, supplier, null, List.of(), new BigDecimal(cost), new BigDecimal(price),
             ProductStatus.ACTIVO, SaleUnit.UNIT, packages, null, null, null), USER);
+        // The product reaches the database first, so the update finds it
+        next();
         jdbc.update("UPDATE products SET created_at = now() - interval '200 days' WHERE id = ?", product.id());
         next();
         return productService.getProductById(product.id());

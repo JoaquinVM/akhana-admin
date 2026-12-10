@@ -52,6 +52,12 @@ describe('InventoryReportsComponent', () => {
     expect(text).toContain('Exportar a Excel');
   });
 
+  it('INV-21: el stock promedio no se redondea a la unidad', () => {
+    expect(component.average(1.78, base)).toBe('1.78');
+    expect(component.average(0.367, { ...base, saleUnit: 'KILOGRAM' })).toBe('0.367 kg');
+    expect(component.average(null, base)).toBe('—');
+  });
+
   it('INV-21: cambia entre producto, categoría y proveedor, y ordena', () => {
     component.view.set('categories');
     fixture.detectChanges();

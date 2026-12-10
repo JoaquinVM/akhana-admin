@@ -108,7 +108,7 @@
                 <td class="text-right">Bs {{ row.soldCost | number:'1.2-2' }}</td>
                 <td class="text-right">
                   {{ row.averageValue == null ? '—' : 'Bs ' + (row.averageValue | number:'1.2-2') }}
-                  @if (view() === 'products' && row.averageQuantity != null) { <div class="muted">{{ qty(row.averageQuantity, row) }}</div> }
+                  @if (view() === 'products' && row.averageQuantity != null) { <div class="muted">{{ average(row.averageQuantity, row) }}</div> }
                 </td>
                 <td class="text-right">
                   {{ ratio(row.rotationValue) }}

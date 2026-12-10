@@ -72,6 +72,8 @@ class CycleCountIntegrationTest {
         ProductResponse product = productService.createProduct(new ProductRequest("IT" + tag + "-" + code,
             code + " " + tag, category, supplier, null, List.of(), new BigDecimal(cost), new BigDecimal(price),
             ProductStatus.ACTIVO, SaleUnit.UNIT, null, null, null, null), USER);
+        // The product and its stock reach the database first, so the update finds them
+        next();
         jdbc.update("UPDATE product_stocks SET started_at = now() - make_interval(days => ?) WHERE product_id = ?",
             days, product.id());
         next();

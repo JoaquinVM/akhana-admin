@@ -76,6 +76,8 @@ class InventoryAlertsIntegrationTest {
         ProductResponse product = productService.createProduct(new ProductRequest("IT" + tag + "-" + code,
             code + " " + tag, category, supplier, null, List.of(), new BigDecimal(cost), new BigDecimal(price),
             ProductStatus.ACTIVO, SaleUnit.UNIT, null, null, null, null), USER);
+        // The product reaches the database first, so the update finds it
+        next();
         jdbc.update("UPDATE products SET created_at = now() - make_interval(days => ?) WHERE id = ?", createdDaysAgo,
             product.id());
         next();
@@ -117,7 +119,8 @@ class InventoryAlertsIntegrationTest {
         next();
 
         InventoryAlertsResponse alerts = analysisService.getAlerts();
-        assertThat(alerts.belowMinimum()).isEqualTo(1);
+        // Té and the negative Barra, which sells and has nothing
+        assertThat(alerts.belowMinimum()).isEqualTo(2);
         assertThat(alerts.negativeStock()).isEqualTo(1);
         assertThat(alerts.withoutMovement()).isEqualTo(1);
         assertThat(alerts.withoutMovementValue()).isEqualByComparingTo("30.00");
