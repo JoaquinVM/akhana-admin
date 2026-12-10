@@ -18,4 +18,7 @@ public interface ReportExportService {
     ReportFile exportTotals(LocalDate from, LocalDate to);
 
     ReportFile exportConsumptions(LocalDate from, LocalDate to);
+
+    /** INV-21: the inventory reports, one sheet by product, by category and by supplier. */
+    ReportFile exportInventory(LocalDate from, LocalDate to);
 }

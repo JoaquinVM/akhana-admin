@@ -1,0 +1,18 @@
+/* INV-21: the range, the export and the table, like the other reports */
+.report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.report-filters .labeled-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.report-table td,
+.report-table th {
+  white-space: nowrap;
+}

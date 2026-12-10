@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Normal sales per product from the rows of {@code SaleRepository#findReportLines}. Each sale's general discount is
@@ -41,13 +42,18 @@ final class ProductSales {
     }
 
     static Map<UUID, Sums> normalSalesByProduct(List<Object[]> lines) {
+        return normalSalesByProduct(lines, line -> true);
+    }
+
+    /** The same, keeping only the lines that pass {@code keep}, once each sale's discount was spread over all of them. */
+    static Map<UUID, Sums> normalSalesByProduct(List<Object[]> lines, Predicate<Object[]> keep) {
         Map<UUID, Sums> products = new HashMap<>();
         List<Object[]> normalSales = lines.stream()
             .filter(line -> SaleType.NORMAL.name().equals(line[GeneralDiscount.SALE_TYPE]))
             .toList();
         GeneralDiscount.forEachLine(normalSales, (line, lineTotal) -> {
             // Pending, unidentified and third-party lines are not sales of a product (POS-12, POS-13)
-            if (!Boolean.TRUE.equals(line[GeneralDiscount.NORMAL_LINE])) {
+            if (!Boolean.TRUE.equals(line[GeneralDiscount.NORMAL_LINE]) || !keep.test(line)) {
                 return;
             }
             Sums product = products.computeIfAbsent((UUID) line[GeneralDiscount.PRODUCT_ID],

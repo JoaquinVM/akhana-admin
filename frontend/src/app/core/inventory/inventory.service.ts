@@ -8,6 +8,7 @@ import {
   CycleCountPlan, InventoryAlerts, InventorySettings, InventorySettingsRequest, Reorder, ReorderPurchase, ReorderPurchaseRequest,
   StockMinimum
 } from './models/replenishment.models';
+import { InventoryReport } from './models/inventory-report.models';
 
 // V2 · Inventario: Existencias, Kardex, Conteo and Para pedir (INV-01 to INV-05, INV-18, INV-04, INV-19)
 @Injectable({
@@ -100,5 +101,13 @@ export class InventoryService {
   // INV-20: in the dashboard
   getAlerts(): Observable<InventoryAlerts> {
     return this.http.get<InventoryAlerts>(`${this.apiUrl}/alerts`);
+  }
+
+  // INV-21: without dates, the last 90 days; the export goes through ReportService ('inventory')
+  getReport(from?: string | null, to?: string | null): Observable<InventoryReport> {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http.get<InventoryReport>(`${this.apiUrl}/reports`, { params });
   }
 }
