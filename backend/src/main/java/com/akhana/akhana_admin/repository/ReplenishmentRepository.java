@@ -64,4 +64,29 @@ public interface ReplenishmentRepository extends org.springframework.data.reposi
                  + "WHERE c.status = 'CONFIRMADO' AND c.closed_at >= :since AND NOT l.initial_load",
            nativeQuery = true)
     List<Object[]> countAccuracy(@Param("since") java.time.Instant since);
+
+    // INV-21: the balance of each product before an instant: its last kardex row. Rows of {product id, quantity, value}
+    @Query(value = "SELECT DISTINCT ON (product_id) product_id, balance_quantity, balance_value FROM stock_movements "
+                 + "WHERE created_at < :before ORDER BY product_id, seq DESC",
+           nativeQuery = true)
+    List<Object[]> balancesBefore(@Param("before") java.time.Instant before);
+
+    // INV-21: the kardex rows of a range of instants, by product and in their order. Rows of {product id, created at,
+    // type, quantity, value, balance quantity, balance value}
+    @Query(value = "SELECT product_id, created_at, type, quantity, stock_value, balance_quantity, balance_value "
+                 + "FROM stock_movements WHERE created_at >= :from AND created_at < :to ORDER BY product_id, seq",
+           nativeQuery = true)
+    List<Object[]> movementsBetween(@Param("from") java.time.Instant from, @Param("to") java.time.Instant to);
+
+    // INV-21: the lines of the active sales of a range of days of operation, as SaleRepository#findReportLines but with
+    // the day ('YYYY-MM-DD') where that one has the month, so a product's profit can start the day it controls stock
+    @Query(value = "SELECT s.id, to_char(s.operation_date, 'YYYY-MM-DD'), s.sale_type, "
+                 + "s.total_amount, sup.id, sup.name, COALESCE(i.base_quantity, i.quantity), i.subtotal, "
+                 + "COALESCE(i.base_quantity, i.quantity) * i.unit_cost, " + com.akhana.akhana_admin.repository.SaleRepository.NORMAL_LINE + ", "
+                 + "i.free_line_type IS NOT NULL, p.id, p.name "
+                 + "FROM sale_items i JOIN sales s ON s.id = i.sale_id JOIN products p ON p.id = i.product_id "
+                 + "LEFT JOIN suppliers sup ON sup.id = p.supplier_id "
+                 + "WHERE s.status = 'COMPLETADA' AND s.operation_date BETWEEN :from AND :to",
+           nativeQuery = true)
+    List<Object[]> findSaleLinesByDay(@Param("from") LocalDate from, @Param("to") LocalDate to);
 }

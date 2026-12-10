@@ -1,6 +1,7 @@
 package com.akhana.akhana_admin.service.impl;
 
 import com.akhana.akhana_admin.dto.ConsumptionsReportResponse;
+import com.akhana.akhana_admin.dto.InventoryReportResponse;
 import com.akhana.akhana_admin.dto.ReportFile;
 import com.akhana.akhana_admin.dto.SalesByDayReportResponse;
 import com.akhana.akhana_admin.dto.SalesBySupplierReportResponse;
@@ -8,6 +9,8 @@ import com.akhana.akhana_admin.dto.TotalsReportResponse;
 import com.akhana.akhana_admin.dto.TransactionsByCategoryReportResponse;
 import com.akhana.akhana_admin.dto.TransactionsByCategoryReportResponse.CategoryRow;
 import com.akhana.akhana_admin.dto.TransactionsByCategoryReportResponse.TransferRow;
+import com.akhana.akhana_admin.model.SaleUnit;
+import com.akhana.akhana_admin.service.InventoryAnalysisService;
 import com.akhana.akhana_admin.service.ReportExportService;
 import com.akhana.akhana_admin.service.ReportService;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +54,7 @@ public class ReportExportServiceImpl implements ReportExportService {
     private static final String RANGE_TOTAL = "Total del rango";
 
     private final ReportService reportService;
+    private final InventoryAnalysisService inventoryAnalysisService;
 
     @Override
     public ReportFile exportSalesByDay(LocalDate from, LocalDate to) {
@@ -172,6 +176,47 @@ public class ReportExportServiceImpl implements ReportExportService {
         });
     }
 
+    @Override
+    public ReportFile exportInventory(LocalDate from, LocalDate to) {
+        InventoryReportResponse report = inventoryAnalysisService.getReport(from, to);
+        return write("inventory", report.from(), report.to(), book -> {
+            SheetWriter products = book.sheet("Por producto",
+                    title("Inventario por producto", report.from(), report.to()), 18);
+            products.headers("Producto", "Código", "Categoría", "Proveedor", "Unidad", "Días", "Stock", "Valor a costo",
+                    "Valor a precio de venta", "Vendido", "Vendido al costo", "Stock promedio", "Stock promedio al costo",
+                    "Rotación (u)", "Rotación (Bs)", "Utilidad", "Utilidad por Bs en stock", "Días de cobertura");
+            for (InventoryReportResponse.Row row : report.products()) {
+                products.row(false, Value.text(row.name()), Value.text(row.code()), Value.text(row.categoryName()),
+                        Value.text(row.supplierName()), Value.text(row.saleUnit() == SaleUnit.KILOGRAM ? "kg" : "u"),
+                        Value.count(row.days()), Value.quantity(row.stock()),
+                        Value.money(row.stockValue()), Value.money(row.saleValue()), Value.quantity(row.soldQuantity()),
+                        Value.money(row.soldCost()), Value.quantity(row.averageQuantity()), Value.money(row.averageValue()),
+                        Value.decimal(row.rotationUnits()), Value.decimal(row.rotationValue()), Value.money(row.profit()),
+                        Value.decimal(row.profitPerBs()), Value.count(row.coverageDays()));
+            }
+            inventoryGroupSheet(book, "Por categoría", "Categoría", report, report.categories());
+            inventoryGroupSheet(book, "Por proveedor", "Proveedor", report, report.suppliers());
+        });
+    }
+
+    private static void inventoryGroupSheet(Book book, String name, String first, InventoryReportResponse report,
+                                            List<InventoryReportResponse.Row> rows) {
+        SheetWriter sheet = book.sheet(name, title("Inventario " + name.toLowerCase(), report.from(), report.to()), 9);
+        sheet.headers(first, "Productos", "Valor a costo", "Valor a precio de venta", "Vendido al costo",
+                "Stock promedio al costo", "Rotación (Bs)", "Utilidad", "Utilidad por Bs en stock", "Días de cobertura");
+        for (InventoryReportResponse.Row row : rows) {
+            sheet.row(false, inventoryGroupCells(Value.text(row.name()), row));
+        }
+        sheet.row(true, inventoryGroupCells(Value.text("Total"), report.totals()));
+    }
+
+    private static Value[] inventoryGroupCells(Value label, InventoryReportResponse.Row row) {
+        return new Value[]{label, Value.count(row.productCount()), Value.money(row.stockValue()),
+                Value.money(row.saleValue()), Value.money(row.soldCost()), Value.money(row.averageValue()),
+                Value.decimal(row.rotationValue()), Value.money(row.profit()), Value.decimal(row.profitPerBs()),
+                Value.count(row.coverageDays())};
+    }
+
     private static Value[] salesByDayCells(Value label, SalesByDayReportResponse.Row row) {
         return new Value[]{label, Value.count(row.normalSales()), Value.quantity(row.normalQuantity()),
                 Value.money(row.normalTotal()), Value.money(row.normalCost()), Value.money(row.normalProfit()),
@@ -248,7 +293,7 @@ public class ReportExportServiceImpl implements ReportExportService {
         }
     }
 
-    private enum Kind { TEXT, DATE, COUNT, QUANTITY, MONEY, PERCENT }
+    private enum Kind { TEXT, DATE, COUNT, QUANTITY, MONEY, PERCENT, DECIMAL }
 
     /** A cell: amounts are real numbers with 2 decimals, quantities with 3, the margin a percentage. */
     private record Value(Kind kind, Object value) {
@@ -262,6 +307,16 @@ public class ReportExportServiceImpl implements ReportExportService {
 
         static Value count(long count) {
             return new Value(Kind.COUNT, count);
+        }
+
+        // INV-21: a whole count that may be missing (days of coverage without sales)
+        static Value count(Number count) {
+            return new Value(Kind.COUNT, count == null ? null : count.longValue());
+        }
+
+        // INV-21: a ratio with 2 decimals (rotation, profit per Bs), not an amount
+        static Value decimal(BigDecimal value) {
+            return new Value(Kind.DECIMAL, value == null ? null : value.setScale(2, RoundingMode.HALF_UP));
         }
 
         static Value quantity(BigDecimal quantity) {
@@ -308,6 +363,7 @@ public class ReportExportServiceImpl implements ReportExportService {
                     // The amounts read "Bs 1,234.50"; Excel shows the separators of its own region
                     case MONEY -> "\"Bs \"#,##0.00";
                     case PERCENT -> "0.00%";
+                    case DECIMAL -> "#,##0.00";
                     case TEXT -> null;
                 };
                 if (format != null) {

@@ -174,6 +174,12 @@ export const NAVIGATION_CONFIG: NavGroup[] = [
         route: '/inventory/reorder',
         caption: 'Bajo el mínimo',
         permissionKey: PERMISSIONS.INVENTORY_REORDER
+      },
+      {
+        label: 'Reportes de inventario',
+        route: '/inventory/reports',
+        caption: 'Valor y rotación',
+        permissionKey: PERMISSIONS.INVENTORY_REPORTS
       }
     ]
   },

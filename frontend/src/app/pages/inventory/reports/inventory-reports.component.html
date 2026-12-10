@@ -1,0 +1,131 @@
+<div class="inventory-page">
+  <header class="page-header">
+    <div class="header-content">
+      <nav class="breadcrumb">
+        <span class="breadcrumb-item">Inventario</span>
+        <span>/</span>
+        <span class="breadcrumb-item active">Reportes de inventario</span>
+      </nav>
+      <h1 class="page-title">Reportes de inventario</h1>
+      <p class="page-subtitle">
+        De lo que controla stock. Rotación = vendido ÷ stock promedio (el de cada cierre de día, desde que el producto
+        controla stock). Utilidad por Bs = utilidad de las ventas normales ÷ stock promedio al costo. Cobertura = días que
+        dura el stock al ritmo de venta del período.
+      </p>
+    </div>
+  </header>
+
+  <div class="report-filters">
+    <label class="labeled-filter">
+      <span class="labeled-filter-label">Desde</span>
+      <input type="date" class="form-control" aria-label="Desde" [ngModel]="fromDate()" (ngModelChange)="onFromDate($event)" />
+    </label>
+    <label class="labeled-filter">
+      <span class="labeled-filter-label">Hasta</span>
+      <input type="date" class="form-control" aria-label="Hasta" [ngModel]="toDate()" (ngModelChange)="onToDate($event)" />
+    </label>
+    <app-report-export-button report="inventory" [from]="fromDate()" [to]="toDate()" [disabled]="isLoading() || !report()" />
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger" role="alert"><span>{{ errorMessage() }}</span></div>
+  }
+
+  @if (report(); as r) {
+    <div class="summary-row">
+      <div class="summary-tile"><span>Valor a costo</span><strong>Bs {{ r.totals.stockValue | number:'1.2-2' }}</strong></div>
+      <div class="summary-tile"><span>Valor a precio de venta</span><strong>Bs {{ r.totals.saleValue | number:'1.2-2' }}</strong></div>
+      <div class="summary-tile"><span>Rotación</span><strong>{{ ratio(r.totals.rotationValue) }}</strong></div>
+      <div class="summary-tile"><span>Utilidad por Bs en stock</span><strong>{{ ratio(r.totals.profitPerBs) }}</strong></div>
+      <div class="summary-tile"><span>Cobertura</span><strong>{{ coverageText(r.totals.coverageDays) }}</strong></div>
+    </div>
+
+    <div class="filters-card filters-stacked">
+      <div class="filter-pill-group" role="tablist" aria-label="Agrupar">
+        @for (v of views; track v.value) {
+          <button type="button" role="tab" class="filter-pill" [class.active]="view() === v.value"
+                  [attr.aria-selected]="view() === v.value" (click)="view.set(v.value)">{{ v.label }}</button>
+        }
+      </div>
+      <div class="labeled-filters">
+        <div class="labeled-filter">
+          <label class="labeled-filter-label" for="report-sort">Ordenar por</label>
+          <select id="report-sort" class="form-control" [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)">
+            @for (s of sorts; track s.value) {
+              <option [value]="s.value">{{ s.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="labeled-filter labeled-filter-wide">
+          <label class="labeled-filter-label" for="report-search">Buscar</label>
+          <input id="report-search" type="text" class="form-control" placeholder="Código, nombre, categoría o proveedor…"
+                 [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <div class="table-responsive">
+        <table class="table report-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ view() === 'products' ? 'Producto' : (view() === 'categories' ? 'Categoría' : 'Proveedor') }}</th>
+              @if (view() === 'products') { <th scope="col" class="text-right">Stock</th> }
+              <th scope="col" class="text-right">Valor a costo</th>
+              <th scope="col" class="text-right">Valor a precio</th>
+              <th scope="col" class="text-right">Vendido al costo</th>
+              <th scope="col" class="text-right">Stock promedio</th>
+              <th scope="col" class="text-right">Rotación</th>
+              <th scope="col" class="text-right">Utilidad</th>
+              <th scope="col" class="text-right">Utilidad por Bs</th>
+              <th scope="col" class="text-right">Cobertura</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (isLoading()) {
+              <tr><td colspan="10" class="text-center">Cargando…</td></tr>
+            }
+            @for (row of rows(); track row.id ?? row.name) {
+              <tr>
+                <td>
+                  <strong>{{ row.name }}</strong>
+                  <div class="muted">
+                    @if (view() === 'products') {
+                      {{ row.code }}{{ row.supplierName ? ' · ' + row.supplierName : '' }}
+                    } @else {
+                      {{ row.productCount }} {{ row.productCount === 1 ? 'producto' : 'productos' }}
+                    }
+                  </div>
+                </td>
+                @if (view() === 'products') {
+                  <td class="text-right">
+                    <span [class.qty-negative]="(row.stock ?? 0) < 0">{{ qty(row.stock, row) }}</span>
+                    @if (row.soldQuantity) { <div class="muted">vendido {{ qty(row.soldQuantity, row) }}</div> }
+                  </td>
+                }
+                <td class="text-right">Bs {{ row.stockValue | number:'1.2-2' }}</td>
+                <td class="text-right">Bs {{ row.saleValue | number:'1.2-2' }}</td>
+                <td class="text-right">Bs {{ row.soldCost | number:'1.2-2' }}</td>
+                <td class="text-right">
+                  {{ row.averageValue == null ? '—' : 'Bs ' + (row.averageValue | number:'1.2-2') }}
+                  @if (view() === 'products' && row.averageQuantity != null) { <div class="muted">{{ qty(row.averageQuantity, row) }}</div> }
+                </td>
+                <td class="text-right">
+                  {{ ratio(row.rotationValue) }}
+                  @if (view() === 'products' && row.rotationUnits != null) { <div class="muted">{{ ratio(row.rotationUnits) }} en unidades</div> }
+                </td>
+                <td class="text-right">Bs {{ row.profit | number:'1.2-2' }}</td>
+                <td class="text-right">{{ ratio(row.profitPerBs) }}</td>
+                <td class="text-right">{{ coverageText(row.coverageDays) }}</td>
+              </tr>
+            } @empty {
+              @if (!isLoading()) {
+                <tr><td colspan="10" class="text-center muted">No hay productos que controlen stock con este filtro.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

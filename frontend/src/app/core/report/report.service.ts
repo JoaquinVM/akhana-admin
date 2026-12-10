@@ -36,7 +36,9 @@ export class ReportService {
 
   // FIN-10: the server builds the .xlsx with the same numbers as the screen
   exportReport(report: ReportName, range: ReportRange = {}): Observable<ReportFile> {
-    return this.http.get(`${this.apiUrl}/${report}/export`,
+    // INV-21: the inventory reports live with the inventory
+    const url = report === 'inventory' ? '/api/inventory/reports/export' : `${this.apiUrl}/${report}/export`;
+    return this.http.get(url,
       { params: this.rangeParams(range), responseType: 'blob', observe: 'response' }).pipe(
       map(response => ({
         fileName: this.fileName(response.headers.get('Content-Disposition'))

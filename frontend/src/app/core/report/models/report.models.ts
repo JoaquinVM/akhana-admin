@@ -182,7 +182,9 @@ export interface ReportRange {
 }
 
 /** Report exportable to Excel: its path segment in /api/reports (FIN-10) */
-export type ReportName = 'sales-by-day' | 'sales-by-supplier' | 'transactions-by-category' | 'totals' | 'consumptions';
+// 'inventory' is Reportes de inventario (INV-21), served under /api/inventory
+export type ReportName = 'sales-by-day' | 'sales-by-supplier' | 'transactions-by-category' | 'totals' | 'consumptions'
+  | 'inventory';
 
 /** Archivo .xlsx descargado: akhana-<reporte>-<desde>-<hasta>.xlsx */
 export interface ReportFile {

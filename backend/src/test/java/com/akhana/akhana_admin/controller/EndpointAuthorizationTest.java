@@ -381,6 +381,9 @@ class EndpointAuthorizationTest {
                 // Dashboard (DSH-01 to DSH-04) y sus alertas de inventario (INV-20)
                 adminOnly(get, "/api/dashboard", null),
                 adminOnly(get, "/api/inventory/alerts", null),
+                // Reportes de inventario (INV-21), solo del administrador
+                adminOnly(get, "/api/inventory/reports", null),
+                adminOnly(get, "/api/inventory/reports/export", null),
                 // Reportes
                 adminOnly(get, "/api/reports/sales-by-day", null),
                 adminOnly(get, "/api/reports/sales-by-supplier", null),
@@ -417,6 +420,7 @@ class EndpointAuthorizationTest {
         when(reportExportService.exportTransactionsByCategory(any(), any())).thenReturn(file);
         when(reportExportService.exportTotals(any(), any())).thenReturn(file);
         when(reportExportService.exportConsumptions(any(), any())).thenReturn(file);
+        when(reportExportService.exportInventory(any(), any())).thenReturn(file);
     }
 
     private void stubUser(String token, String username, Role role) {
