@@ -120,8 +120,8 @@ export class PurchaseDetailModalComponent {
         + (delivered ? ' Lo que el pedido sumó al stock se resta, aunque alguno quede en negativo.' : '');
     }
     if (target && isReturn(target)) {
-      return 'Lo devuelto vuelve al stock y el pedido vuelve a deber '
-        + formatBs(target.balanceAmount) + '.'
+      return 'Lo devuelto vuelve al stock.'
+        + (target.balanceAmount > 0 ? ` El pedido vuelve a deber ${formatBs(target.balanceAmount)}.` : '')
         + (target.creditAmount > 0 ? ` El saldo a favor de ${formatBs(target.creditAmount)} deja de estar.` : '')
         + (target.refundAmount > 0 ? ` ${target.refundAccountName} devuelve ${formatBs(target.refundAmount)}.` : '');
     }
