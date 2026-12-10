@@ -506,6 +506,8 @@ Ejemplo: se devuelven 2 Té verde (promedio Bs 10,00) y se dan Bs 30,00.
 - **Cuando** se ve «Ventas por día» (FIN-10) **entonces** las devoluciones activas restan de las ventas del día de su
   caja en «Devoluciones» y «Ventas netas», también en el Excel y en un día sin ventas (`reports.md`). El Dashboard
   sigue con las ventas normales (D9).
+- **Cuando** se ven los reportes de inventario (INV-21) **entonces** lo devuelto resta de lo vendido y de su costo (en la
+  rotación), también si fue merma; anulada la devolución, vuelve a contar.
 - Reintentar el registro no lo duplica: la pantalla manda el mismo id (como POS-18).
 
 ### INV-16 · Devolución a proveedor

@@ -39,6 +39,8 @@ class CustomerReturnIntegrationTest {
     @Autowired private ProductService productService;
     @Autowired private ReportService reportService;
     @Autowired private FinancialTransactionService financialTransactionService;
+    @Autowired private SaleService saleService;
+    @Autowired private InventoryAnalysisService inventoryAnalysisService;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private EntityManager entityManager;
 
@@ -240,5 +242,27 @@ class CustomerReturnIntegrationTest {
         assertThatThrownBy(() -> giveBack(special, "1", "5.00", true))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageEndingWith("es un producto especial: su devolución no se registra aquí.");
+    }
+
+    @Test
+    @DisplayName("INV-21 con INV-13: en los reportes de inventario, lo devuelto resta de lo vendido; anulada la devolución, vuelve")
+    void returnsComeOffWhatWasSold() {
+        ProductResponse tea = stockedProduct("TEA", SaleUnit.UNIT, "10");
+        saleService.registerSale(new SaleDetailRequest(List.of(new SaleItemRequest(tea.id(), new BigDecimal("3"), null)),
+            null, PaymentMethod.QR, null, null, null, null, null, null, null, null, false), USER);
+        next();
+        LocalDate today = StoreFormat.today(Clock.systemUTC());
+        java.util.function.Supplier<InventoryReportResponse.Row> row = () -> inventoryAnalysisService
+            .getReport(today.minusDays(3), today).products().stream().filter(r -> r.id().equals(tea.id())).findFirst()
+            .orElseThrow();
+        assertThat(row.get().soldQuantity()).isEqualByComparingTo("3");
+
+        CustomerReturnResponse ret = giveBack(tea.id(), "1", "15.00", true);
+        assertThat(row.get().soldQuantity()).isEqualByComparingTo("2");
+        assertThat(row.get().soldCost()).isEqualByComparingTo("20.00");
+
+        customerReturnService.voidReturn(ret.id(), new VoidFinancialTransactionRequest("Error"), USER);
+        next();
+        assertThat(row.get().soldQuantity()).isEqualByComparingTo("3");
     }
 }
