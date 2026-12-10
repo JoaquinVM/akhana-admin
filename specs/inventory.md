@@ -11,7 +11,8 @@ La Fase 3 se hace en cuatro trabajos, uno detrás de otro (decisión de Joaquín
    en cajas y arranque por categorías (CAT-05, CAT-14, CON-04, T-04, INV-01 a INV-03, INV-05 a INV-12, INV-14,
    INV-15 e INV-18).
 3. **Bonificaciones y devoluciones** (COM-28, INV-22, INV-13 e INV-16).
-4. **Reposición y análisis** (INV-04, INV-17, INV-19, INV-20 e INV-21).
+4. **Reposición y análisis** (INV-04, INV-17, INV-19, INV-20 e INV-21), con los permisos `INVENTORY_REORDER` e
+   `INVENTORY_REPORTS`.
 
 Los empaques van antes del arranque para que el conteo inicial se haga en cajas y las cajas que hoy son productos se
 cuenten dentro de su producto.
@@ -324,16 +325,126 @@ Ejemplo: Barra Chia, 37 u en stock, Caja ×12.
   línea, así que volver ese pedido a Pendiente después lo resta. Desde ahí controla stock (INV-18). El arranque es por
   categorías: se cuentan una a una.
 
-### Permisos (P-33)
+## Reposición y análisis (trabajo 4)
+
+### INV-04 · Mínimo sugerido
+
+Ejemplo: Té verde, 30 u vendidas en los últimos 60 días; su proveedor tardó 2, 3 y 4 días en sus últimos pedidos.
+
+| Paso | Valor |
+| --- | --- |
+| Venta diaria (ventas normales, al costo y consumos no anulados, en unidad base) | 30 ÷ 60 = 0,5 |
+| Días del proveedor (promedio de sus últimos 5 pedidos entregados, hacia arriba) | 3 |
+| Mínimo sugerido = venta diaria × (días del proveedor + 7 de colchón), hacia arriba a la unidad | 0,5 × 10 = 5 |
+
+- **Cuando** se calcula **entonces** la venta diaria toma los días de operación (CAJ-11) de los últimos 60, hoy
+  incluido; un producto más nuevo divide entre los días que lleva creado (al menos 7). Se multiplica antes de dividir:
+  40 en 60 días por 15 días son 10, no 11.
+- **Cuando** un proveedor no tiene pedidos entregados **entonces** tarda los días por defecto (7). Los días de un
+  pedido son su fecha de entrega menos la del pedido; los anulados no cuentan.
+- **Cuando** el producto se vende por kilo **entonces** el mínimo va hacia arriba al gramo (3 decimales).
+- **Cuando** se fija el mínimo a mano, desde Existencias o Para pedir **entonces** manda sobre el sugerido; se escribe
+  entero en los productos por unidad y hasta el gramo en los por kilo, desde 0 («El mínimo no puede ser negativo.»).
+  «Usar el sugerido» lo quita. Cada cambio es una fila nueva con quién y cuándo (`product_minimum_changes`); no va en
+  el producto, para que guardar el producto no lo pise.
+- **Cuando** se cambian los parámetros en Para pedir (días de venta 7 a 365, de colchón 0 a 90, de entrega por
+  defecto 0 a 90 y que cubre el pedido 0 a 180) **entonces** todo se vuelve a calcular y queda quién y cuándo. Por
+  P-33 los cambia quien entra a Para pedir.
+- Un producto que no controla stock no tiene mínimo: «'<producto>' no controla stock: no tiene mínimo.»
+
+### INV-19 · Para pedir
+
+Ejemplo: Barra Chia, mínimo 5, venta diaria 0,5, stock 2, nada por llegar; la última compra fue en Caja ×12.
+
+| Paso | Valor |
+| --- | --- |
+| Stock + por llegar | 2, bajo el mínimo |
+| Hasta el mínimo más 14 días de venta | 5 + 0,5 × 14 − 2 = 10 |
+| Al empaque de la última compra | 1 Caja ×12 = 12 u, a 12 × Bs 2,00 = Bs 24,00 |
+
+- **Cuando** se abre **entonces** lista, por proveedor y por nombre, los productos activos que controlan stock con stock
+  + por llegar menor que su mínimo (un mínimo de 0 no se pide nunca). Cada fila muestra stock, por llegar, mínimo
+  (sugerido o a mano, que se cambia ahí mismo), venta diaria, lo sugerido y su costo estimado. Los productos sin
+  proveedor van al final y no se piden desde aquí.
+- **Cuando** se sugiere **entonces** se llega al mínimo más los días que cubre el pedido (14: si solo se llegara al
+  mínimo, el producto volvería a quedar bajo el mínimo apenas llega el pedido), hacia arriba a la unidad o al gramo, y
+  en empaques enteros si la última compra (no anulada) fue por un empaque que sigue activo.
+- **Cuando** se pulsa «Armar pedido» **entonces** se registra un pedido Pendiente del proveedor con lo marcado y sus
+  cantidades (enteras en empaques y unidades), sin pago ni envío, con «costo por confirmar» y el comentario «Armado
+  desde Para pedir.». El costo de cada línea es el que propone Compras: el último precio del proveedor por unidad base
+  (sin compras, el último costo) × la equivalencia del empaque. Se completa con «Llegó la mercadería» (COM-22).
+  Reintentar no lo duplica (COM-27). Lo pedido queda «por llegar» y el producto sale de la lista.
+- **Cuando** el pedido se registró **entonces** se ve el mensaje: «Hola, te escribo de Akhana. Quisiera hacer este
+  pedido:», una línea por producto («- Barra Chia: 1 Caja ×12», «- Té verde: 5 unidades», «- Nuez: 1.500 kg») y
+  «Gracias.». Con un celular boliviano (8 dígitos que empiezan con 6 o 7, con o sin 591) se abre con «Abrir WhatsApp»
+  (`wa.me/591…`); sin celular se copia con «Copiar texto». Nada se manda solo.
+- **Cuando** un producto no es de ese proveedor o su empaque ya no está activo **entonces** «'<producto>' es de otro
+  proveedor.» o «El empaque '<empaque>' de '<producto>' ya no está disponible.» y no se registra nada.
+
+### INV-17 · Conteo cíclico
+
+| Clase | Utilidad de 90 días (ventas normales, hasta ayer) | Se cuenta |
+| --- | --- | --- |
+| A | Hasta el 80 % (contando la de los anteriores) | Cada 14 días |
+| B | El 15 % siguiente | Cada 30 días |
+| C | El resto y lo que no dejó utilidad | Cada 90 días |
+
+- **Cuando** se abre Conteo **entonces** «Para contar hoy» lista, de los productos que controlan stock, los que ya les
+  toca (su último conteo confirmado o su carga inicial, más los días de su clase), los más atrasados primero, hasta el
+  cupo del día: A ÷ 14 + B ÷ 30 + C ÷ 90 hacia arriba (28 A, 60 B y 450 C: 9 por día). Lo que no entra espera los
+  próximos días. Los «Por contar» van por el arranque por categorías, no por aquí.
+- **Cuando** se cuenta durante el día **entonces** la lista no cambia: se calcula con lo de antes de hoy, y lo contado
+  hoy sigue marcado «Contado hoy».
+- **Cuando** se pulsa «Contar estos» **entonces** empieza un conteo cíclico con lo que falta de la lista, a ciegas como
+  cualquier conteo (INV-05). Hay uno abierto a la vez («Ya hay un conteo cíclico abierto: el Conteo #N.»); con todo
+  contado, «Hoy no quedan productos para contar.»
+- **Cuando** se muestra la exactitud **entonces** es, de los conteos confirmados en los últimos 90 días y sin las
+  cargas iniciales, el % de productos sin diferencia y los Bs de las diferencias.
+
+### INV-20 · Alertas en el tablero
+
+- **Cuando** el administrador abre el Tablero **entonces** ve el bloque Inventario con: bajo el mínimo (los de Para
+  pedir), stock negativo por revisar (abre Existencias filtrada), sin movimiento en 90 días con su valor al costo y los
+  conteos de hoy («2 de 6 por contar»). Cada alerta abre su pantalla. Carga aparte: si falla, el resto del tablero sigue.
+- **Cuando** se cuenta «sin movimiento» **entonces** son los productos que controlan stock, con stock, creados hace más
+  de 90 días y sin ventas (normales o al costo) ni consumos en esos 90 días; un conteo, un ajuste o una compra no
+  cuentan como movimiento: interesa lo que no sale.
+
+### INV-21 · Reportes de inventario
+
+Ejemplo: Té verde controla stock desde hace 4 días con 20 a Bs 10; hace 2 días se vendieron 5 a Bs 15.
+
+| Columna | Cálculo | Valor |
+| --- | --- | --- |
+| Stock y valor a costo / a precio de venta | Al cierre del rango | 15 · Bs 150,00 / Bs 225,00 |
+| Stock promedio | Saldos al cierre de cada día desde que controla stock: 20, 20, 15, 15, 15 | 17 · Bs 170,00 |
+| Vendido | Ventas normales y al costo, netas de anulaciones (sin consumos) | 5 · Bs 50,00 |
+| Rotación | Vendido ÷ stock promedio, en unidades y en Bs | 0,29 |
+| Utilidad por Bs en stock | Utilidad de las ventas normales ÷ stock promedio al costo | 25 ÷ 170 = 0,15 |
+| Días de cobertura | Stock ÷ lo que se vende por día | 15 ÷ 1 = 15 |
+
+- **Cuando** se abre **entonces** muestra los últimos 90 días (rango de días de la tienda, hasta hoy, de un año como
+  máximo) por producto, categoría o proveedor, ordenado por valor a costo, rotación, utilidad por Bs, cobertura o
+  nombre, con los totales arriba. Por categoría y proveedor todo va en Bs: unidades de productos distintos no se suman.
+- **Cuando** un producto empezó a controlar stock dentro del rango **entonces** sus promedios, lo vendido y su utilidad
+  empiezan ese día. Sin ventas, la cobertura dice «Sin ventas»; sin stock promedio, la rotación queda en «—».
+- **Cuando** se pulsa «Exportar a Excel» **entonces** baja `akhana-inventory-<desde>-<hasta>.xlsx` con una hoja por
+  producto, por categoría y por proveedor, con los montos como en la app.
+- El valor a precio de venta usa el precio de hoy: no se guarda el precio de cada día.
+
+## Permisos (P-33)
 
 | Pantalla | Permiso | Operador | Administrador |
 | --- | --- | --- | --- |
 | Inventario · Existencias | `INVENTORY_STOCK` | Sí | Sí |
 | Inventario · Kardex (y sus ajustes) | `INVENTORY_KARDEX` | Sí | Sí |
-| Inventario · Conteo | `INVENTORY_COUNTS` | Sí | Sí |
+| Inventario · Conteo (y su conteo cíclico) | `INVENTORY_COUNTS` | Sí | Sí |
+| Inventario · Para pedir (y sus parámetros y el mínimo a mano) | `INVENTORY_REORDER` | Sí | Sí |
+| Inventario · Reportes de inventario | `INVENTORY_REPORTS` | No | Sí |
 
-«Quedan N» se lee con el permiso del POS o de Consumos. El orden de bloqueo de T-14 suma el stock de los productos al
-final, todos juntos y por id.
+«Quedan N» se lee con el permiso del POS o de Consumos. El mínimo a mano se fija desde Existencias o Para pedir, con el
+permiso de cualquiera de las dos; las alertas del tablero van con el permiso del tablero (`DASHBOARD`). El orden de
+bloqueo de T-14 suma el stock de los productos al final, todos juntos y por id.
 
 ## Modelo de datos (migración `V38__product_packaging.sql`)
 
@@ -361,6 +472,14 @@ final, todos juntos y por id.
 - `purchases.delivered_at`: cuándo se marcó Entregado (INV-18); nulo mientras está pendiente.
 - `stock_count_lines.counted_packages` y `counted_loose`: lo guardado por empaque y en sueltas.
 
+### Reposición y análisis (migración `V41__inventory_replenishment.sql`)
+
+- `inventory_settings`: una fila con los días de venta (60), de colchón (7), de entrega por defecto (7) y que cubre el
+  pedido (14), y quién y cuándo los cambió.
+- `product_minimum_changes`: cada cambio del mínimo a mano (nulo: vuelve al sugerido), con quién y cuándo; vale el
+  último de cada producto.
+- `stock_counts.cyclic` y `stock_count_planned_products`: el conteo cíclico y los productos que le tocaban al empezar.
+
 ## API
 
 | Método y ruta | Qué hace |
@@ -381,6 +500,15 @@ final, todos juntos y por id.
 | `GET /api/inventory/counts/{id}/review`, `POST …/confirm`, `POST …/discard` | INV-05, INV-18: diferencias, ajuste o carga inicial, descarte. |
 | `POST /api/sales`, `POST /api/consumptions` | INV-10: `allowNegativeStock`; sin él, 409 `Insufficient Stock` con el mensaje. |
 | `GET /api/products` | Cada producto trae `stockControlled`, `stockStatus`, `stock`, `averageCost`, `cost` (lo que cuesta una línea ahora) y `lastPurchaseCost` (el último precio del proveedor). |
+| `GET /api/inventory/stock` | INV-04: cada fila trae además `minimum`, `suggestedMinimum` y `manualMinimum`. |
+| `PUT /api/inventory/products/{id}/minimum` | INV-04: `{ minimum }`, nulo para volver al sugerido. `INVENTORY_STOCK` o `INVENTORY_REORDER`. |
+| `GET`, `PUT /api/inventory/settings` | INV-04: los parámetros. `INVENTORY_REORDER`. |
+| `GET /api/inventory/reorder` | INV-19: Para pedir por proveedor, con los parámetros. `INVENTORY_REORDER`. |
+| `POST /api/inventory/reorder/purchases` | INV-19: `{ supplierId, clientRequestId, lines: [{ productId, presentationId, quantity }] }`; responde el pedido, el mensaje y el enlace de WhatsApp. `INVENTORY_REORDER`. |
+| `GET /api/inventory/cycle-count` | INV-17: la lista de hoy, las clases, el cupo y la exactitud. `INVENTORY_COUNTS`. |
+| `POST /api/inventory/counts` | INV-17: `{ cyclic: true }` empieza el conteo cíclico; cada conteo responde `cyclic`. |
+| `GET /api/inventory/alerts` | INV-20: las alertas del tablero. `DASHBOARD`. |
+| `GET /api/inventory/reports?from=&to=`, `GET …/reports/export` | INV-21: por producto, categoría y proveedor, y su Excel. `INVENTORY_REPORTS`. |
 
 ## Tareas
 
@@ -414,6 +542,20 @@ final, todos juntos y por id.
   `sale-catalog`, `cart-line`, `register-sale` y `consumption-form-modal`.
 - [ ] Publicada la V2, antes del conteo: revisar «Cajas a empaques» con el catálogo de producción.
 
-### 3. Bonificaciones y devoluciones · 4. Reposición y análisis
+### 3. Bonificaciones y devoluciones
 
-Cada uno agrega aquí sus escenarios cuando empieza.
+Agrega aquí sus escenarios cuando empieza.
+
+### 4. Reposición y análisis
+
+- [x] Migración `V41__inventory_replenishment.sql` (si el trabajo 3 mergea antes con una V41, se renumera).
+- [x] Mínimo sugerido y a mano (`StockMinimums`, `ReplenishmentServiceImpl`), Para pedir con su pedido y su mensaje
+  (`ReplenishmentController`), conteo cíclico (`CycleCountServiceImpl`), alertas y reportes con su Excel
+  (`InventoryAnalysisServiceImpl`, `InventoryAnalysisController`, `ReportExportServiceImpl`).
+- [x] Frontend: Para pedir, mínimo en Existencias, «Para contar hoy» en Conteo, bloque Inventario en el Tablero y
+  Reportes de inventario; permisos `INVENTORY_REORDER` e `INVENTORY_REPORTS`.
+- [x] Pruebas: `ReplenishmentIntegrationTest`, `CycleCountIntegrationTest`, `CycleCountClassificationTest`,
+  `InventoryAlertsIntegrationTest`, `InventoryReportIntegrationTest`, `EndpointAuthorizationTest` y, en el frontend,
+  `replenishment.models`, `inventory-report.models`, `reorder`, `cycle-count-card`, `inventory-alerts` e
+  `inventory-reports`.
+- [ ] Publicada la V2: revisar con datos reales el mínimo sugerido y la primera lista de Para pedir de cada proveedor.
