@@ -46,14 +46,14 @@ public final class StoreFormat {
         return "Bs " + number(amount, 2);
     }
 
-    /** A quantity or weight for a message: "0.454", the given decimals. */
+    /** A quantity or weight for a message: "0.454", the given decimals; with none, a whole number without a point. */
     public static String number(BigDecimal value, int decimals) {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols();
         symbols.setDecimalSeparator('.');
         symbols.setGroupingSeparator(',');
         symbols.setMinusSign('-');
         // DecimalFormat is not thread-safe, so each call builds its own
-        DecimalFormat format = new DecimalFormat("#,##0." + "0".repeat(decimals), symbols);
+        DecimalFormat format = new DecimalFormat(decimals > 0 ? "#,##0." + "0".repeat(decimals) : "#,##0", symbols);
         format.setRoundingMode(RoundingMode.HALF_UP);
         return format.format(value.setScale(decimals, RoundingMode.HALF_UP));
     }

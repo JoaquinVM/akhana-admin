@@ -41,6 +41,13 @@ class StoreFormatTest {
     }
 
     @Test
+    @DisplayName("INV-19: sin decimales es un número entero, sin punto al final («2 Caja ×12», no «2. Caja ×12»)")
+    void wholeNumber() {
+        assertThat(StoreFormat.number(new BigDecimal("2.000"), 0)).isEqualTo("2");
+        assertThat(StoreFormat.number(new BigDecimal("1500"), 0)).isEqualTo("1,500");
+    }
+
+    @Test
     @DisplayName("CAJ-11: el día de tienda de un instante es el de La Paz (UTC-4)")
     void storeDay() {
         // 09:10 of 31-10 in La Paz
