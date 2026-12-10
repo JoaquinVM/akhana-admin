@@ -39,9 +39,13 @@ public class InventoryAnalysisServiceImpl implements InventoryAnalysisService {
     static final int MAX_REPORT_DAYS = 366;
     static final String WITHOUT_CATEGORY = "Sin categoría";
     static final String WITHOUT_SUPPLIER = "Sin proveedor";
-    /** What is sold: normal and at-cost sales, net of their voids (consumptions are not sold). */
+    /**
+     * What is sold: normal and at-cost sales, net of their voids and of customer returns (INV-13) and their voids
+     * (consumptions are not sold). A return taken as waste also comes off what was sold: its waste exit is not a sale.
+     */
     private static final Set<String> SOLD = Set.of(StockMovementType.SALE.name(), StockMovementType.AT_COST_SALE.name(),
-        StockMovementType.SALE_VOID.name());
+        StockMovementType.SALE_VOID.name(), StockMovementType.CUSTOMER_RETURN.name(),
+        StockMovementType.CUSTOMER_RETURN_VOID.name());
     private static final int EXACT = 8;
 
     private final ProductRepository productRepository;
