@@ -63,6 +63,12 @@ public class PurchaseServiceImpl implements PurchaseService {
     public static final String READING_NOT_USABLE = "Esta lectura ya no se puede usar. Vuelve a leer el texto o la foto.";
     static final String BONUS_COST = "La bonificación de '%s' no tiene costo: su costo unitario es Bs 0.00.";
     static final String LINE_BONUS_CHANGED = "Una línea no pasa de pagada a bonificación ni al revés: quítala y agrega otra.";
+    static final String HAS_RETURNS = "El pedido tiene devoluciones al proveedor; anúlalas primero.";
+    static final String RETURNS_STAY_DELIVERED = "El pedido tiene devoluciones al proveedor: no vuelve a pendiente; anúlalas primero.";
+    static final String RETURNS_KEEP_SUPPLIER = "El pedido tiene devoluciones o usó saldo a favor de %s: no cambia de proveedor.";
+    static final String LINE_BELOW_RETURNED = "La línea de '%s' no puede quedar con menos de lo devuelto al proveedor (%s).";
+    static final String LINE_RETURNED_REMOVED = "La línea de '%s' tiene devoluciones al proveedor: no se quita; anúlalas primero.";
+    static final String OWED_BELOW_PAID = "Lo que se debe del pedido, %s después de las devoluciones, no puede ser menor a lo pagado (%s); anula primero el pago.";
 
     private final PurchaseRepository purchaseRepository;
     private final SupplierRepository supplierRepository;
@@ -81,6 +87,7 @@ public class PurchaseServiceImpl implements PurchaseService {
     private final ProductPresentationService presentationService;
     private final TransactionTemplate transactionTemplate;
     private final InventoryService inventoryService;
+    private final SupplierReturnRepository supplierReturnRepository;
     // The store's clock (America/La_Paz): decides today, the month and the day a movement counts for
     private final Clock clock;
 
@@ -270,6 +277,8 @@ public class PurchaseServiceImpl implements PurchaseService {
         }
         Supplier supplier = supplierRepository.findById(request.supplierId())
             .orElseThrow(() -> new ResourceNotFoundException("Proveedor no encontrado con ID: " + request.supplierId()));
+        // INV-16: locked first, so its credit is taken by one purchase at a time (T-14)
+        supplierRepository.findByIdForUpdate(supplier.getId());
         if (supplier.getStatus() != SupplierStatus.ACTIVO) {
             throw new IllegalArgumentException("El proveedor '" + supplier.getName() + "' no está activo.");
         }
@@ -405,6 +414,8 @@ public class PurchaseServiceImpl implements PurchaseService {
             recordShippingCharge(saved, shippingCreditor, shippingCost, username);
         }
 
+        // INV-16 (D8): the credit returns left with this supplier pays part of this purchase, before the first payment
+        applySupplierCredit(saved, username);
         // Saved in the same transaction: a rejected payment leaves no purchase (RG-05)
         if (initialPayment != null) {
             applyPayment(saved, initialPayment, username);
@@ -455,6 +466,12 @@ public class PurchaseServiceImpl implements PurchaseService {
         // Header, validated as when registering (COM-02, COM-07)
         Supplier supplier = purchase.getSupplier();
         if (!supplier.getId().equals(request.supplierId())) {
+            // INV-16: its returns and the credit it used belong to the supplier it has
+            boolean usedCredit = purchase.getPayments().stream()
+                .anyMatch(p -> p.getStatus() == PurchasePaymentRecordStatus.ACTIVO && Boolean.TRUE.equals(p.getSupplierCredit()));
+            if (purchase.hasActiveReturns() || usedCredit) {
+                throw new IllegalArgumentException(String.format(RETURNS_KEEP_SUPPLIER, supplier.getName()));
+            }
             supplier = supplierRepository.findById(request.supplierId())
                 .orElseThrow(() -> new ResourceNotFoundException("Proveedor no encontrado con ID: " + request.supplierId()));
             if (supplier.getStatus() != SupplierStatus.ACTIVO) {
@@ -470,6 +487,9 @@ public class PurchaseServiceImpl implements PurchaseService {
         trackChange(changes, "Fecha", purchase.getPurchaseDate(), purchaseDate);
         Delivery delivery = resolveDelivery(request.deliveryType(), request.deliveryStatus(), request.deliveryDate(),
             purchaseDate, today);
+        if (delivery.status() != DeliveryStatus.ENTREGADO && purchase.hasActiveReturns()) {
+            throw new IllegalArgumentException(RETURNS_STAY_DELIVERED);
+        }
         trackChange(changes, "Tipo de entrega", purchase.getDeliveryType(), delivery.type());
         trackChange(changes, "Estado de entrega", purchase.getDeliveryStatus(), delivery.status());
         trackChange(changes, "Fecha de entrega", purchase.getDeliveryDate(), delivery.date());
@@ -540,10 +560,20 @@ public class PurchaseServiceImpl implements PurchaseService {
                 changes.add("Costo de " + item.getProductName() + ": " + StoreFormat.money(item.getUnitCost())
                     + " → " + StoreFormat.money(values.unitCost()));
             }
+            // INV-16: what went back to the supplier stays below what the line says arrived
+            BigDecimal returned = PurchaseResponse.returnedOf(purchase, item);
+            BigDecimal newBase = values.baseQuantity() != null ? values.baseQuantity() : values.quantity();
+            if (returned.signum() > 0 && newBase.compareTo(returned) < 0) {
+                throw new IllegalArgumentException(String.format(LINE_BELOW_RETURNED, item.getProductName(),
+                    InventoryServiceImpl.quantityText(returned, product.getSaleUnit())));
+            }
             values.applyTo(item);
             itemsTotal = itemsTotal.add(values.subtotal());
         }
         for (PurchaseItem item : activeLines.values()) {
+            if (!keptLines.contains(item.getId()) && PurchaseResponse.returnedOf(purchase, item).signum() > 0) {
+                throw new IllegalArgumentException(String.format(LINE_RETURNED_REMOVED, item.getProductName()));
+            }
             if (!keptLines.contains(item.getId())) {
                 item.setRemovedBy(username);
                 item.setRemovedAt(now);
@@ -561,7 +591,13 @@ public class PurchaseServiceImpl implements PurchaseService {
                 + " → " + StoreFormat.money(update.newSellPrice()));
         }
 
-        // What was paid, by accounts or people, is never left above the total (COM-12)
+        // What was paid, by accounts or people, is never left above the total (COM-12), nor above what is owed once
+        // the returns to the supplier are taken off (INV-16)
+        BigDecimal owedAfterEdit = itemsTotal.subtract(purchase.getReturnedAmount());
+        if (purchase.getReturnedAmount().signum() > 0 && owedAfterEdit.compareTo(purchase.getPaidAmount()) < 0) {
+            throw new IllegalArgumentException(String.format(OWED_BELOW_PAID, StoreFormat.money(owedAfterEdit),
+                StoreFormat.money(purchase.getPaidAmount())));
+        }
         if (itemsTotal.compareTo(purchase.getPaidAmount()) < 0) {
             throw new IllegalArgumentException(String.format(TOTAL_BELOW_PAID, StoreFormat.money(itemsTotal),
                 StoreFormat.money(purchase.getPaidAmount())));
@@ -700,6 +736,31 @@ public class PurchaseServiceImpl implements PurchaseService {
         return getPurchaseById(purchaseId);
     }
 
+    /** INV-16 (D8): a payment «Saldo a favor» for what the supplier's credit covers, without money. */
+    private void applySupplierCredit(Purchase purchase, String username) {
+        UUID supplierId = purchase.getSupplier().getId();
+        BigDecimal credit = supplierReturnRepository.sumActiveCredit(supplierId)
+            .subtract(supplierReturnRepository.sumCreditUsed(supplierId));
+        BigDecimal amount = credit.min(purchase.getBalance());
+        if (amount.signum() <= 0) {
+            return;
+        }
+        Instant now = Instant.now(clock);
+        purchase.getPayments().add(PurchasePayment.builder()
+            .purchase(purchase)
+            .amount(amount.setScale(2, RoundingMode.HALF_UP))
+            .supplierCredit(true)
+            .status(PurchasePaymentRecordStatus.ACTIVO)
+            .paymentDate(now)
+            // CAJ-11: no movement, so it counts for the day it is recorded
+            .operationDate(StoreFormat.storeDay(now))
+            .createdBy(username)
+            .createdAt(now)
+            .build());
+        purchase.setPaidAmount(purchase.getPaidAmount().add(amount.setScale(2, RoundingMode.HALF_UP)));
+        purchaseRepository.save(purchase);
+    }
+
     @Override
     public PurchaseResponse registerPayment(UUID purchaseId, PurchasePaymentRequest request, String username) {
         // Lock order: purchase, then the person or the cash session and the account (T-14)
@@ -769,6 +830,9 @@ public class PurchaseServiceImpl implements PurchaseService {
         }
         Delivery delivery = resolveDelivery(request.deliveryType(), request.deliveryStatus(), request.deliveryDate(),
             purchase.getPurchaseDate(), StoreFormat.today(clock));
+        if (delivery.status() != DeliveryStatus.ENTREGADO && purchase.hasActiveReturns()) {
+            throw new IllegalArgumentException(RETURNS_STAY_DELIVERED);
+        }
         boolean wasDelivered = purchase.getDeliveryStatus() == DeliveryStatus.ENTREGADO;
         purchase.setDeliveryType(delivery.type());
         markDelivered(purchase, wasDelivered, delivery.status(), Instant.now(clock));
@@ -803,7 +867,9 @@ public class PurchaseServiceImpl implements PurchaseService {
         }
 
         Instant now = Instant.now(clock);
-        if (payment.getCreditor() != null) {
+        if (Boolean.TRUE.equals(payment.getSupplierCredit())) {
+            // INV-16: no movement to revert: the credit goes back to the supplier for its next purchase
+        } else if (payment.getCreditor() != null) {
             // DEU-02: no movement to revert; the debt drops, but never below what was already repaid
             ensureDebtCovers(lockCreditor(payment.getCreditor().getId()), payment.getAmount(), PAYMENT_REPAID);
             ensureNotRepaid(payment);
@@ -832,6 +898,10 @@ public class PurchaseServiceImpl implements PurchaseService {
         }
         if (purchase.isHistorical()) {
             throw new IllegalStateException(HISTORICAL_PURCHASE);
+        }
+        // INV-16: its returns settled money and stock against it; they are voided first
+        if (purchase.hasActiveReturns()) {
+            throw new IllegalStateException(HAS_RETURNS);
         }
 
         // Lock order: purchase, then the open session of its Caja movements, then people, then accounts (T-14)

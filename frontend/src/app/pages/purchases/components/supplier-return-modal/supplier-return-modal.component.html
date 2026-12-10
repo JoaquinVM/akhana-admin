@@ -1,0 +1,108 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="'Devolver al proveedor'"
+  [subtitle]="purchase() ? purchase()!.purchaseNumber + ' · ' + purchase()!.supplierName : ''"
+  size="lg"
+  (close)="onClose()">
+  @if (purchase(); as p) {
+    <form class="return-form" (ngSubmit)="submit()">
+      @if (error()) {
+        <div class="alert alert-danger" role="alert"><span>{{ error() }}</span></div>
+      }
+      <p class="hint">Sale del stock al costo con que entró cada línea. Se escribe en unidades sueltas (o kilos).</p>
+
+      @if (lines().length === 0) {
+        <p class="hint">Ya se devolvió todo lo de este pedido.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table return-lines">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th class="text-right">Llegó</th>
+                <th class="text-right">Se devuelve</th>
+                <th class="text-right">Monto</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of lines(); track line.item.id) {
+                <tr>
+                  <td data-label="Producto">
+                    <span class="line-name">{{ line.item.productName }}</span>
+                    @if (line.item.bonus) {
+                      <span class="status-badge badge-active">Bonificación</span>
+                    }
+                    @if (line.item.presentationName) {
+                      <span class="hint">{{ line.item.quantity | number:'1.0-0' }} {{ line.item.presentationName }}</span>
+                    }
+                  </td>
+                  <td class="text-right" data-label="Llegó">
+                    {{ line.baseQuantity | number:(isWeighted(line) ? '1.3-3' : '1.0-0') }} {{ isWeighted(line) ? 'kg' : 'u' }}
+                    @if (line.available < line.baseQuantity) {
+                      <span class="hint">quedan {{ line.available | number:(isWeighted(line) ? '1.3-3' : '1.0-0') }}</span>
+                    }
+                  </td>
+                  <td class="text-right" data-label="Se devuelve">
+                    <input type="number" class="form-control input-number no-spinner" min="0"
+                           [step]="isWeighted(line) ? 0.001 : 1" [max]="line.available"
+                           [name]="'return-' + line.item.id"
+                           [attr.aria-label]="'Cantidad a devolver de ' + line.item.productName"
+                           [ngModel]="quantities()[line.item.id] ?? null" (ngModelChange)="setQuantity(line, $event)" />
+                    <button type="button" class="btn-all" (click)="returnAll(line)">Todo</button>
+                  </td>
+                  <td class="text-right" data-label="Monto">Bs {{ amountOf(line) | number:'1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="return-summary">
+          <div><span>Devuelto</span><strong>Bs {{ total() | number:'1.2-2' }}</strong></div>
+          <div><span>Baja el saldo del pedido</span><strong>Bs {{ toBalance() | number:'1.2-2' }}</strong></div>
+          @if (overBalance() > 0) {
+            <div><span>Ya estaba pagado</span><strong>Bs {{ overBalance() | number:'1.2-2' }}</strong></div>
+          }
+        </div>
+
+        @if (overBalance() > 0) {
+          <!-- INV-16: what was already paid, case by case -->
+          <fieldset class="excess-choice">
+            <legend>¿Qué pasa con los Bs {{ overBalance() | number:'1.2-2' }} ya pagados?</legend>
+            <label class="radio-label">
+              <input type="radio" name="excess" value="CREDIT" [ngModel]="excess()" (ngModelChange)="excess.set($event)" />
+              <span>Saldo a favor: se descuenta en el próximo pedido a {{ p.supplierName }}</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="excess" value="REFUND" [ngModel]="excess()" (ngModelChange)="excess.set($event)" />
+              <span>Dinero devuelto: entra a una cuenta</span>
+            </label>
+            @if (excess() === 'REFUND') {
+              <select class="form-control" name="refundAccount" aria-label="Cuenta donde entra el dinero devuelto"
+                      [ngModel]="refundAccountId()" (ngModelChange)="refundAccountId.set($event)">
+                <option value="">Elige la cuenta…</option>
+                @for (account of refundAccounts(); track account.id) {
+                  <option [value]="account.id">{{ account.name }}</option>
+                }
+              </select>
+              <span class="form-hint">No entra a Caja: el efectivo que trae el proveedor va a otra cuenta.</span>
+            }
+          </fieldset>
+        }
+
+        <div class="form-group">
+          <label class="form-label" for="return-comment">Comentario</label>
+          <input id="return-comment" class="form-control" name="comment" maxlength="500" placeholder="Ej.: vencidos, rotos"
+                 [ngModel]="comment()" (ngModelChange)="comment.set($event)" />
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="onClose()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="isSaving() || lines().length === 0">
+          {{ isSaving() ? 'Registrando…' : 'Registrar devolución' }}
+        </button>
+      </div>
+    </form>
+  }
+</app-modal>

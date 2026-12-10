@@ -292,4 +292,51 @@ describe('PurchaseDetailModalComponent', () => {
       expect(fixture.nativeElement.querySelector('.arrival-actions')).toBeNull();
     });
   });
+  describe('INV-16: devoluciones al proveedor', () => {
+    const withReturn: Purchase = {
+      ...basePurchase, deliveryStatus: 'ENTREGADO', deliveryDate: '2026-10-25', returnedAmount: 40, balance: 260,
+      items: [{ ...basePurchase.items[0], returnedQuantity: 4, bonus: false }],
+      payments: [{ id: 'pay-1', accountId: null, accountName: null, cashAccount: false, creditorId: null, creditorName: null,
+        amount: 20, paymentDate: '2026-10-26T12:00:00Z', financialTransactionId: null, status: 'ACTIVO', createdBy: 'ana',
+        createdAt: '2026-10-26T12:00:00Z', voidedBy: null, voidedAt: null, voidReason: null, supplierCredit: true }],
+      returns: [{
+        id: 'ret-1', returnNumber: 'DVP-000001', amount: 40, balanceAmount: 30, creditAmount: 10, refundAmount: 0,
+        refundAccountId: null, refundAccountName: null, comment: 'Vencidos', status: 'ACTIVO', createdBy: 'ana',
+        createdAt: '2026-10-26T12:00:00Z', voidedBy: null, voidedAt: null, voidReason: null,
+        items: [{ purchaseItemId: 'it-1', productId: 'p-1', productName: 'Té verde', productCode: 'TE-1', saleUnit: 'UNIT',
+          baseQuantity: 4, amount: 40 }]
+      }]
+    };
+
+    beforeEach(() => {
+      purchaseService.getPurchaseById.mockReturnValue(of(withReturn));
+      purchaseService.voidReturn = vi.fn().mockReturnValue(of({ ...withReturn, returnedAmount: 0 }));
+      component.reload();
+      fixture.detectChanges();
+    });
+
+    it('muestra lo devuelto, cómo se resolvió y el pago con saldo a favor', () => {
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('Devuelto al proveedor');
+      expect(text).toContain('DVP-000001');
+      expect(component.returnSummary(withReturn.returns![0])).toBe('4 u Té verde');
+      expect(component.returnSettlement(withReturn.returns![0])).toBe('Bs 30.00 menos de saldo · Bs 10.00 a favor');
+      expect(component.sourceName(withReturn.payments[0])).toBe('Saldo a favor (devolución)');
+    });
+
+    it('un pedido entregado ofrece «Devolver al proveedor»; uno pendiente no', () => {
+      expect(component.canReturn()).toBe(true);
+      component.purchase.set({ ...withReturn, deliveryStatus: 'PENDIENTE' });
+      expect(component.canReturn()).toBe(false);
+    });
+
+    it('anular la devolución pide motivo y llama al servidor', () => {
+      component.openVoid(withReturn.returns![0]);
+      expect(component.voidTitle()).toBe('Anular devolución DVP-000001');
+      expect(component.voidMessage()).toContain('El saldo a favor de Bs 10.00 deja de estar.');
+      component.confirmVoid('Error');
+      expect(purchaseService.voidReturn).toHaveBeenCalledWith('pur-1', 'ret-1', { voidReason: 'Error' });
+      expect(component.purchase()?.returnedAmount).toBe(0);
+    });
+  });
 });

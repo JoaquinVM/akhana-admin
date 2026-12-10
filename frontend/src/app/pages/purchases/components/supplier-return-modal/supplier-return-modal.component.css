@@ -1,0 +1,82 @@
+.return-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.hint {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.line-name {
+  display: block;
+  font-weight: 600;
+}
+
+.return-lines input {
+  width: 6rem;
+  display: inline-block;
+}
+
+.btn-all {
+  margin-left: 0.375rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.return-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  justify-content: flex-end;
+}
+
+.return-summary div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.return-summary span {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.excess-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+}
+
+.excess-choice legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.radio-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .return-lines input {
+    width: 5rem;
+  }
+}

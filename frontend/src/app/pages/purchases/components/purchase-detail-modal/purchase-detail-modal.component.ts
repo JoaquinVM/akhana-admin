@@ -7,6 +7,7 @@ import { CashLimitWarningComponent } from '../../../../shared/components/cash-li
 import { CashClosedNoteComponent } from '../../../../shared/components/cash-closed-note/cash-closed-note.component';
 import { VoidReasonModalComponent } from '../void-reason-modal/void-reason-modal.component';
 import { PurchasePhotoPanelComponent } from '../purchase-photo-panel/purchase-photo-panel.component';
+import { SupplierReturnModalComponent } from '../supplier-return-modal/supplier-return-modal.component';
 import { PurchaseService } from '../../../../core/purchase/purchase.service';
 import {
   DELIVERY_STATUS_LABELS,
@@ -18,6 +19,7 @@ import {
   Purchase,
   PurchasePayment,
   PurchasePaymentStatus,
+  SupplierReturn,
   paymentSourceFields,
   paymentSourceName
 } from '../../../../core/purchase/models/purchase.models';
@@ -29,7 +31,7 @@ import { ToastService } from '../../../../shared/components/toast/toast.service'
 @Component({
   selector: 'app-purchase-detail-modal',
   standalone: true,
-  imports: [StoreDayPipe, CommonModule, FormsModule, ModalComponent, VoidReasonModalComponent, CashLimitWarningComponent, CashClosedNoteComponent, PurchasePhotoPanelComponent],
+  imports: [StoreDayPipe, CommonModule, FormsModule, ModalComponent, VoidReasonModalComponent, CashLimitWarningComponent, CashClosedNoteComponent, PurchasePhotoPanelComponent, SupplierReturnModalComponent],
   templateUrl: './purchase-detail-modal.component.html',
   styleUrls: ['./purchase-detail-modal.component.css']
 })
@@ -77,14 +79,20 @@ export class PurchaseDetailModalComponent {
   deliveryError = signal<string | null>(null);
   isSavingDelivery = signal<boolean>(false);
 
-  // COM-09: void of the purchase (voidTarget = 'PURCHASE') or of a payment
-  voidTarget = signal<'PURCHASE' | PurchasePayment | null>(null);
+  // COM-09: void of the purchase (voidTarget = 'PURCHASE'), of a payment or of a return to the supplier (INV-16)
+  voidTarget = signal<'PURCHASE' | PurchasePayment | SupplierReturn | null>(null);
+  // INV-16: the form of a return to the supplier
+  showReturn = signal<boolean>(false);
   voidError = signal<string | null>(null);
   isVoiding = signal<boolean>(false);
 
   isActive = computed(() => this.purchase()?.status === 'REGISTRADO');
   // FIN-11: a historical purchase is never edited or voided; it only takes payments
   isEditable = computed(() => this.isActive() && !this.purchase()?.historical);
+
+  // INV-16: only what arrived goes back to the supplier
+  canReturn = computed(() => this.isEditable() && this.purchase()?.deliveryStatus === 'ENTREGADO');
+  hasActiveReturns = computed(() => (this.purchase()?.returns ?? []).some(r => r.status === 'ACTIVO'));
 
   canPay = computed(() => {
     const purchase = this.purchase();
@@ -96,7 +104,10 @@ export class PurchaseDetailModalComponent {
     if (!target) {
       return '';
     }
-    return target === 'PURCHASE' ? 'Anular pedido ' + this.purchase()?.purchaseNumber : 'Anular pago';
+    if (target === 'PURCHASE') {
+      return 'Anular pedido ' + this.purchase()?.purchaseNumber;
+    }
+    return isReturn(target) ? 'Anular devolución ' + target.returnNumber : 'Anular pago';
   });
 
   voidMessage = computed(() => {
@@ -108,7 +119,16 @@ export class PurchaseDetailModalComponent {
         // INV-14: what it put in the stock goes out, even if the stock goes below 0
         + (delivered ? ' Lo que el pedido sumó al stock se resta, aunque alguno quede en negativo.' : '');
     }
+    if (target && isReturn(target)) {
+      return 'Lo devuelto vuelve al stock y el pedido vuelve a deber '
+        + formatBs(target.balanceAmount) + '.'
+        + (target.creditAmount > 0 ? ` El saldo a favor de ${formatBs(target.creditAmount)} deja de estar.` : '')
+        + (target.refundAmount > 0 ? ` ${target.refundAccountName} devuelve ${formatBs(target.refundAmount)}.` : '');
+    }
     if (target) {
+      if (target.supplierCredit) {
+        return `Se anula el pago de ${formatBs(target.amount)} con saldo a favor: vuelve a quedar a favor para otro pedido.`;
+      }
       if (target.creditorName) {
         return `Se anula el pago de ${formatBs(target.amount)} hecho por ${target.creditorName} y baja la deuda con esa persona.`;
       }
@@ -265,7 +285,29 @@ export class PurchaseDetailModalComponent {
     });
   }
 
-  openVoid(target: 'PURCHASE' | PurchasePayment): void {
+  // INV-16: «2 u Té verde · 1 kg Nueces»
+  returnSummary(ret: SupplierReturn): string {
+    return ret.items.map(i => `${i.saleUnit === 'KILOGRAM' ? i.baseQuantity.toFixed(3) + ' kg' : i.baseQuantity + ' u'} ${i.productName}`)
+      .join(' · ');
+  }
+
+  // INV-16: how the amount was settled
+  returnSettlement(ret: SupplierReturn): string {
+    const parts: string[] = [];
+    if (ret.balanceAmount > 0) parts.push(`${formatBs(ret.balanceAmount)} menos de saldo`);
+    if (ret.creditAmount > 0) parts.push(`${formatBs(ret.creditAmount)} a favor`);
+    if (ret.refundAmount > 0) parts.push(`${formatBs(ret.refundAmount)} devueltos a ${ret.refundAccountName}`);
+    return parts.length > 0 ? parts.join(' · ') : 'Sin monto (bonificación)';
+  }
+
+  onReturnSaved(updated: Purchase): void {
+    this.showReturn.set(false);
+    this.purchase.set(updated);
+    this.resetPaymentForm(updated);
+    this.updated.emit(updated);
+  }
+
+  openVoid(target: 'PURCHASE' | PurchasePayment | SupplierReturn): void {
     this.voidError.set(null);
     this.voidTarget.set(target);
   }
@@ -286,10 +328,13 @@ export class PurchaseDetailModalComponent {
     this.voidError.set(null);
     const request = target === 'PURCHASE'
       ? this.purchaseService.voidPurchase(purchase.id, { voidReason })
-      : this.purchaseService.voidPayment(purchase.id, target.id, { voidReason });
+      : isReturn(target)
+        ? this.purchaseService.voidReturn(purchase.id, target.id, { voidReason })
+        : this.purchaseService.voidPayment(purchase.id, target.id, { voidReason });
     request.subscribe({
       next: updated => {
-        this.toast.success(target === 'PURCHASE' ? `Pedido ${updated.purchaseNumber} anulado.` : 'Pago anulado.');
+        this.toast.success(target === 'PURCHASE' ? `Pedido ${updated.purchaseNumber} anulado.`
+          : isReturn(target) ? `Devolución ${target.returnNumber} anulada.` : 'Pago anulado.');
         this.purchase.set(updated);
         this.resetPaymentForm(updated);
         this.isVoiding.set(false);
@@ -312,4 +357,8 @@ export class PurchaseDetailModalComponent {
 
 function todayIso(): string {
   return storeToday();
+}
+
+function isReturn(target: PurchasePayment | SupplierReturn): target is SupplierReturn {
+  return 'returnNumber' in target;
 }

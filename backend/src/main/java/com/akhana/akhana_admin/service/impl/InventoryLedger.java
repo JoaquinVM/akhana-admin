@@ -47,7 +47,8 @@ public class InventoryLedger {
     /** What a row points to and says, besides its amounts. */
     @Builder
     public record Source(String reference, String comment, StockAdjustmentReason reason, UUID saleItemId,
-                         UUID consumptionItemId, UUID purchaseItemId, UUID stockCountLineId, String username) {
+                         UUID consumptionItemId, UUID purchaseItemId, UUID stockCountLineId, UUID customerReturnId,
+                         UUID supplierReturnItemId, String username) {
     }
 
     /** T-14: the stock rows of these products, locked together and by id; a missing row is created, still to count. */
@@ -174,6 +175,8 @@ public class InventoryLedger {
             .consumptionItemId(source.consumptionItemId())
             .purchaseItemId(source.purchaseItemId())
             .stockCountLineId(source.stockCountLineId())
+            .customerReturnId(source.customerReturnId())
+            .supplierReturnItemId(source.supplierReturnItemId())
             .createdBy(source.username())
             .createdAt(now)
             .build());

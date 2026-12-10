@@ -33,6 +33,7 @@ describe('PurchaseFormModalComponent', () => {
     purchaseService = {
       registerPurchase: vi.fn().mockReturnValue(of({ id: 'pur-1' } as Purchase)),
       updatePurchase: vi.fn().mockReturnValue(of({ id: 'pur-7', purchaseNumber: 'PED-000007' } as Purchase)),
+      getSupplierCredit: vi.fn().mockReturnValue(of({ supplierId: 'sup-1', credit: 0 })),
       getPriceSuggestion: vi.fn().mockReturnValue(of({
         productId: 'p-1', currentCost: 10, currentSellPrice: 15, currentPercentageProfit: 50, newCost: 12.3, suggestedSellPrice: 19
       }))
@@ -1742,6 +1743,30 @@ describe('PurchaseFormModalComponent', () => {
 
       expect(form.lines().map(l => [l.quantity, l.unitCost, !!l.bonus])).toEqual([[12, 10, false], [1, 0, true]]);
       expect(form.itemsTotal()).toBe(120);
+    });
+  });
+  describe('INV-16: saldo a favor del proveedor', () => {
+    it('un pedido nuevo dice cuánto descuenta el saldo a favor y el pago inicial propone lo que falta', () => {
+      purchaseService.getSupplierCredit.mockReturnValue(of({ supplierId: 'sup-1', credit: 20 }));
+      component.onSupplierChange('sup-1');
+      component.addProduct(tea);
+      component.onQuantityChange(0, 5);
+      fixture.detectChanges();
+
+      expect(purchaseService.getSupplierCredit).toHaveBeenCalledWith('sup-1');
+      expect(component.creditApplied()).toBe(20);
+      expect(component.payableTotal()).toBe(30);
+      expect(component.initialPaymentValue()).toBe(30);
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Saldo a favor con este proveedor: Bs 20.00');
+    });
+
+    it('el saldo a favor no pasa del total del pedido', () => {
+      purchaseService.getSupplierCredit.mockReturnValue(of({ supplierId: 'sup-1', credit: 500 }));
+      component.onSupplierChange('sup-1');
+      component.addProduct(tea);
+      fixture.detectChanges();
+      expect(component.creditApplied()).toBe(10);
+      expect(component.initialPaymentValue()).toBeNull();
     });
   });
 });

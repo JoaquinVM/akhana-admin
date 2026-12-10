@@ -49,6 +49,11 @@ public class PurchasePayment {
     private LocalDate operationDate;
 
     // The Pedido expense this payment generated (COM-06); null when a person paid (DEU-02)
+    // INV-16: paid with the credit a return left with the supplier; it moves no money (no account, no person)
+    @Column(name = "supplier_credit", nullable = false, updatable = false)
+    @Builder.Default
+    private Boolean supplierCredit = false;
+
     @Column(name = "financial_transaction_id")
     private UUID financialTransactionId;
 

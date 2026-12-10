@@ -181,6 +181,7 @@ class EndpointAuthorizationTest {
     @MockitoBean private ProductImportService productImportService;
     @MockitoBean private ProductPhotoService productPhotoService;
     @MockitoBean private PurchaseService purchaseService;
+    @MockitoBean private SupplierReturnService supplierReturnService;
     @MockitoBean private PurchasePhotoService purchasePhotoService;
     @MockitoBean private PurchaseReadingService purchaseReadingService;
     @MockitoBean private QuickProductService quickProductService;
@@ -305,6 +306,10 @@ class EndpointAuthorizationTest {
                 both(get, "/api/purchases/" + ID + "/photo/" + ID + "/thumbnail", null),
                 both(post, "/api/purchases/" + ID + "/void", VOID_PURCHASE),
                 both(post, "/api/purchases/" + ID + "/payments/" + ID + "/void", VOID_PURCHASE),
+                // INV-16: devolución a proveedor y saldo a favor, en Compras (P-33)
+                both(post, "/api/purchases/" + ID + "/returns", "{\"lines\":[{\"purchaseItemId\":\"" + ID + "\",\"quantity\":1}]}"),
+                both(post, "/api/purchases/" + ID + "/returns/" + ID + "/void", VOID_PURCHASE),
+                both(get, "/api/purchases/supplier-credit?supplierId=" + ID, null),
                 // Deudas con personas
                 both(get, "/api/creditors", null),
                 both(get, "/api/creditors/" + ID, null),

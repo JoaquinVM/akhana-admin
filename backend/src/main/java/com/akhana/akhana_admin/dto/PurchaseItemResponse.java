@@ -25,9 +25,15 @@ public record PurchaseItemResponse(
     BigDecimal baseQuantity,
     BigDecimal baseUnitCost,
     // COM-28: a free line, out of the total and the shipping
-    boolean bonus
+    boolean bonus,
+    // INV-16: base units already returned to the supplier by active returns
+    BigDecimal returnedQuantity
 ) {
     public static PurchaseItemResponse fromEntity(PurchaseItem item) {
+        return fromEntity(item, BigDecimal.ZERO.setScale(3));
+    }
+
+    public static PurchaseItemResponse fromEntity(PurchaseItem item, BigDecimal returnedQuantity) {
         return new PurchaseItemResponse(
             item.getId(),
             item.getProduct().getId(),
@@ -44,7 +50,8 @@ public record PurchaseItemResponse(
             item.getPresentationBaseQuantity(),
             item.getBaseQuantity() != null ? item.getBaseQuantity() : item.getQuantity(),
             item.baseUnitCost(),
-            item.isBonus()
+            item.isBonus(),
+            returnedQuantity
         );
     }
 }

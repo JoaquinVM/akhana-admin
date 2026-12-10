@@ -23,6 +23,12 @@ public interface FinancialTransactionRepository extends JpaRepository<FinancialT
 
     List<FinancialTransaction> findByPurchaseIdOrderByTransactionDateAsc(UUID purchaseId);
 
+    // INV-16: the money a supplier gave back for a return
+    Optional<FinancialTransaction> findBySupplierReturnId(UUID supplierReturnId);
+
+    // INV-13: the money of a customer return
+    Optional<FinancialTransaction> findByCustomerReturnId(UUID customerReturnId);
+
     // The expense of a repayment to a person (DEU-03)
     Optional<FinancialTransaction> findByCreditorRepaymentId(UUID creditorRepaymentId);
 

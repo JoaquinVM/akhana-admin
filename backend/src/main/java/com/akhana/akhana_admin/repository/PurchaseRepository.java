@@ -37,7 +37,7 @@ public interface PurchaseRepository extends JpaRepository<Purchase, UUID> {
     // Registered purchases with a balance, by supplier and oldest first (COM-08)
     @Query("SELECT p FROM Purchase p JOIN FETCH p.supplier s " +
            "WHERE p.status = com.akhana.akhana_admin.model.PurchaseStatus.REGISTRADO " +
-           "AND p.paidAmount < p.itemsTotal " +
+           "AND p.paidAmount + p.returnedAmount < p.itemsTotal " +
            "AND (:supplierId IS NULL OR s.id = :supplierId) " +
            "ORDER BY LOWER(s.name), s.id, p.purchaseDate, p.createdAt")
     List<Purchase> findPayables(@Param("supplierId") UUID supplierId);

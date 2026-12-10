@@ -5,7 +5,6 @@ import { ChangePasswordComponent } from './pages/change-password/change-password
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 import { SectionPageComponent } from './pages/section-page/section-page.component';
 import { SuppliersComponent } from './pages/suppliers/suppliers.component';
-import { PurchasesComponent } from './pages/purchases/purchases.component';
 import { CategoriesComponent } from './pages/categories/categories.component';
 import { TagsComponent } from './pages/tags/tags.component';
 import { PosComponent } from './pages/pos/pos.component';
@@ -194,7 +193,8 @@ export const routes: Routes = [
       },
       {
         path: 'purchases',
-        component: PurchasesComponent,
+        // Lazy loaded: keeps the initial bundle within budget (returns to the supplier, INV-16)
+        loadComponent: () => import('./pages/purchases/purchases.component').then(m => m.PurchasesComponent),
         canActivate: [permissionGuard],
         data: { permission: PERMISSIONS.PURCHASES }
       },

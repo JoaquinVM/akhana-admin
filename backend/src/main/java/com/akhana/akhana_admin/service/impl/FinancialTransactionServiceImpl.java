@@ -55,6 +55,8 @@ public class FinancialTransactionServiceImpl implements FinancialTransactionServ
     static final String PURCHASE_MOVEMENT = "Los movimientos de un pedido se gestionan desde Compras.";
     static final String HISTORICAL_MOVEMENT = "El movimiento es histórico (migrado de la planilla): no se puede editar ni anular.";
     static final String DEBT_MOVEMENT = "Los movimientos de una deuda se gestionan desde Deudas.";
+    static final String CUSTOMER_RETURN_MOVEMENT = "El dinero de una devolución de cliente se anula desde el POS, anulando la devolución.";
+    static final String SUPPLIER_RETURN_MOVEMENT = "El dinero que devolvió el proveedor se anula desde Compras, anulando la devolución.";
     static final String CASH_ACCOUNT_NOT_FOUND = "No se encontró la cuenta Caja en el sistema.";
     static final String CASH_TRANSFER_SAME_ACCOUNT = "Elige una cuenta distinta de Caja para el ingreso o retiro.";
     static final String CASH_TRANSFER_ONLY = "Solo se pueden anular desde el POS los ingresos y retiros de caja.";
@@ -243,6 +245,8 @@ public class FinancialTransactionServiceImpl implements FinancialTransactionServ
             throw new IllegalStateException(DEBT_MOVEMENT);
         }
 
+        rejectReturnMovement(tx);
+
         if (tx.getStatus() == FinancialTransactionStatus.ANULADO) {
             throw new IllegalStateException("No se puede editar una transacción que ya ha sido anulada.");
         }
@@ -324,6 +328,8 @@ public class FinancialTransactionServiceImpl implements FinancialTransactionServ
         if (tx.getCreditorRepaymentId() != null || tx.getCustomerCollectionId() != null) {
             throw new IllegalStateException(DEBT_MOVEMENT);
         }
+
+        rejectReturnMovement(tx);
         lockSessionIfOpen(tx.getCashSessionId(), "No se pueden anular gastos de una caja cerrada.");
 
         return voidTransaction(id, request, currentUsername);
@@ -409,6 +415,8 @@ public class FinancialTransactionServiceImpl implements FinancialTransactionServ
             throw new IllegalStateException(DEBT_MOVEMENT);
         }
 
+        rejectReturnMovement(tx);
+
         if (tx.getType() == FinancialTransactionType.SALDO_INICIAL) {
             throw new IllegalStateException(INITIAL_BALANCE_VOID);
         }
@@ -476,6 +484,16 @@ public class FinancialTransactionServiceImpl implements FinancialTransactionServ
             throw new IllegalArgumentException(VOID_REASON_REQUIRED);
         }
         return request.getVoidReason().trim();
+    }
+
+    // INV-13, INV-16: the money of a return is voided with its return, which also moves the stock back
+    private static void rejectReturnMovement(FinancialTransaction tx) {
+        if (tx.getCustomerReturnId() != null) {
+            throw new IllegalStateException(CUSTOMER_RETURN_MOVEMENT);
+        }
+        if (tx.getSupplierReturnId() != null) {
+            throw new IllegalStateException(SUPPLIER_RETURN_MOVEMENT);
+        }
     }
 
     private static void requireManualCategory(FinancialCategory category) {
@@ -588,6 +606,8 @@ public class FinancialTransactionServiceImpl implements FinancialTransactionServ
                 .purchaseId(tx.getPurchaseId())
                 .creditorRepaymentId(tx.getCreditorRepaymentId())
                 .customerCollectionId(tx.getCustomerCollectionId())
+                .customerReturnId(tx.getCustomerReturnId())
+                .supplierReturnId(tx.getSupplierReturnId())
                 .historical(tx.isHistorical())
                 .cashSessionId(tx.getCashSessionId())
                 .sourceAccount(sourceSummary)

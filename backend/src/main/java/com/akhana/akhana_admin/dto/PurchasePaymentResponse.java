@@ -30,7 +30,9 @@ public record PurchasePaymentResponse(
     // FIN-11: migrated without a movement (P-43)
     boolean historical,
     // CAJ-11: day it counts for; paymentDate is the real time it was recorded
-    LocalDate operationDate
+    LocalDate operationDate,
+    // INV-16: paid with the credit a return left with the supplier, without money
+    boolean supplierCredit
 ) {
     public static PurchasePaymentResponse fromEntity(PurchasePayment payment) {
         FinancialAccount account = payment.getAccount();
@@ -52,7 +54,8 @@ public record PurchasePaymentResponse(
             payment.getVoidedAt(),
             payment.getVoidReason(),
             payment.isHistorical(),
-            payment.getOperationDate()
+            payment.getOperationDate(),
+            Boolean.TRUE.equals(payment.getSupplierCredit())
         );
     }
 }

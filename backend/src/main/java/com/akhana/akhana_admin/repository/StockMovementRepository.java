@@ -34,6 +34,12 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, UU
 
     List<StockMovement> findByPurchaseItemIdInOrderBySeqAsc(Collection<UUID> purchaseItemIds);
 
+    // INV-16: the rows of the lines of a return to the supplier
+    List<StockMovement> findBySupplierReturnItemIdInOrderBySeqAsc(Collection<UUID> supplierReturnItemIds);
+
+    // INV-13: the rows a customer return wrote
+    List<StockMovement> findByCustomerReturnIdOrderBySeqAsc(UUID customerReturnId);
+
     // T-04: the balance of a product is the sum of its rows
     @Query("SELECT COALESCE(SUM(m.quantity), 0) FROM StockMovement m WHERE m.productId = :productId")
     BigDecimal sumQuantity(@Param("productId") UUID productId);

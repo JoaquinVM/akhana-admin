@@ -47,6 +47,8 @@ export interface PurchaseItem {
   baseUnitCost?: number | null;
   // COM-28: a free line, at cost 0, out of the total and the shipping
   bonus?: boolean;
+  // INV-16: base units already returned to the supplier
+  returnedQuantity?: number;
 }
 
 export interface PurchasePayment {
@@ -70,6 +72,8 @@ export interface PurchasePayment {
   voidReason: string | null;
   // FIN-11: payment migrated from the spreadsheet, without a money movement (P-43)
   historical?: boolean;
+  // INV-16: paid with the credit a return left with the supplier, without money
+  supplierCredit?: boolean;
 }
 
 export interface Purchase {
@@ -112,6 +116,55 @@ export interface Purchase {
   costToConfirm?: boolean;
   // COM-23: the active invoice photo; only in the detail
   photoId?: string | null;
+  // INV-16: what the returns to the supplier took off what is owed, and the returns (only in the detail)
+  returnedAmount?: number;
+  returns?: SupplierReturn[];
+}
+
+// INV-16: a return to the supplier, with how its amount was settled
+export interface SupplierReturnItem {
+  purchaseItemId: string;
+  productId: string;
+  productName: string;
+  productCode: string | null;
+  saleUnit: SaleUnit;
+  baseQuantity: number;
+  amount: number;
+}
+
+export interface SupplierReturn {
+  id: string;
+  returnNumber: string;
+  amount: number;
+  balanceAmount: number;
+  creditAmount: number;
+  refundAmount: number;
+  refundAccountId: string | null;
+  refundAccountName: string | null;
+  comment: string | null;
+  status: 'ACTIVO' | 'ANULADO';
+  createdBy: string;
+  createdAt: string;
+  voidedBy: string | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+  items: SupplierReturnItem[];
+}
+
+// INV-16: what the supplier owes back beyond the balance: a credit for its next purchase or money into an account
+export type SupplierReturnExcess = 'CREDIT' | 'REFUND';
+
+export interface SupplierReturnRequest {
+  clientRequestId?: string;
+  lines: { purchaseItemId: string; quantity: number }[];
+  excess: SupplierReturnExcess | null;
+  refundAccountId: string | null;
+  comment: string | null;
+}
+
+export interface SupplierCredit {
+  supplierId: string;
+  credit: number;
 }
 
 // COM-12: who edited a purchase, when, why and what changed
@@ -261,6 +314,9 @@ export function paymentSourceFields(source: string): Pick<PurchasePaymentRequest
 }
 
 export function paymentSourceName(payment: PurchasePayment): string {
+  if (payment.supplierCredit) {
+    return 'Saldo a favor (devolución)';
+  }
   return payment.creditorName ? `${payment.creditorName} (persona)` : payment.accountName ?? '';
 }
 

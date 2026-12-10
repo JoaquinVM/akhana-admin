@@ -33,6 +33,9 @@ public class FinancialTransactionResponse {
     private UUID purchaseId;
     private UUID creditorRepaymentId;
     private UUID customerCollectionId;
+    // INV-13, INV-16: the return this money belongs to; it is voided with it, not here
+    private UUID customerReturnId;
+    private UUID supplierReturnId;
     // FIN-11: migrated from Transacc.; it does not count in the balances and cannot be edited or voided
     private boolean historical;
 

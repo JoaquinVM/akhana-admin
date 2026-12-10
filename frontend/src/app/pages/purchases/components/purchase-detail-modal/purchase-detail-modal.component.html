@@ -43,6 +43,10 @@
           @else if (p.shippingCreditorName) { <span class="hint">desde {{ p.shippingCreditorName }} (persona)</span> }
         </div>
         <div><span class="label">Total con envío</span><strong>Bs {{ p.totalAmount | number:'1.2-2' }}</strong></div>
+        @if ((p.returnedAmount ?? 0) > 0) {
+          <!-- INV-16: what the returns to the supplier took off what is owed -->
+          <div><span class="label">Devuelto al proveedor</span><strong>− Bs {{ p.returnedAmount | number:'1.2-2' }}</strong></div>
+        }
         <div><span class="label">Pagado</span><strong>Bs {{ p.paidAmount | number:'1.2-2' }}</strong></div>
         <div><span class="label">Saldo</span><strong class="balance" [class.has-balance]="p.balance > 0">Bs {{ p.balance | number:'1.2-2' }}</strong></div>
       </div>
@@ -215,6 +219,48 @@
         </div>
       }
 
+      @if (p.returns?.length) {
+        <!-- INV-16 -->
+        <h4 class="section-title">Devoluciones al proveedor</h4>
+        <div class="table-responsive">
+          <table class="table returns-table">
+            <thead>
+              <tr>
+                <th>Devolución</th>
+                <th>Qué volvió</th>
+                <th>Cómo se resolvió</th>
+                <th class="text-right">Monto</th>
+                <th class="text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (ret of p.returns; track ret.id) {
+                <tr [class.voided-row]="ret.status === 'ANULADO'">
+                  <td>
+                    {{ ret.returnNumber }}
+                    <span class="cost-note">{{ ret.createdAt | date:'dd/MM/yyyy HH:mm' }} · {{ ret.createdBy }}</span>
+                    @if (ret.status === 'ANULADO') {
+                      <span class="cost-note">anulada por {{ ret.voidedBy }}: {{ ret.voidReason }}</span>
+                    }
+                  </td>
+                  <td>
+                    {{ returnSummary(ret) }}
+                    @if (ret.comment) { <span class="cost-note">{{ ret.comment }}</span> }
+                  </td>
+                  <td>{{ returnSettlement(ret) }}</td>
+                  <td class="text-right">Bs {{ ret.amount | number:'1.2-2' }}</td>
+                  <td class="text-right">
+                    @if (isActive() && ret.status === 'ACTIVO') {
+                      <button type="button" class="btn btn-ghost btn-sm btn-void" (click)="openVoid(ret)">Anular</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
       @if (p.revisions?.length) {
         <h4 class="section-title">Historial de cambios</h4>
         <ul class="revisions">
@@ -289,6 +335,9 @@
         <p class="audit">Registrado por {{ p.createdBy }} el {{ p.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
         @if (isEditable()) {
           <div class="footer-actions">
+            @if (canReturn()) {
+              <button type="button" class="btn btn-outline btn-sm" (click)="showReturn.set(true)">Devolver al proveedor</button>
+            }
             <button type="button" class="btn btn-outline btn-sm" (click)="edit.emit(p)">Editar pedido</button>
             <button type="button" class="btn btn-danger btn-sm" (click)="openVoid('PURCHASE')">Anular pedido</button>
           </div>
@@ -306,3 +355,11 @@
   [errorMessage]="voidError()"
   (confirmed)="confirmVoid($event)"
   (close)="closeVoid()" />
+
+<!-- INV-16: what goes back to the supplier from this purchase -->
+<app-supplier-return-modal
+  [isOpen]="showReturn()"
+  [purchase]="purchase()"
+  [accounts]="accounts()"
+  (saved)="onReturnSaved($event)"
+  (close)="showReturn.set(false)" />

@@ -80,6 +80,14 @@ public class FinancialTransaction {
     @Column(name = "customer_collection_id", updatable = false)
     private UUID customerCollectionId;
 
+    // Money of a customer return (INV-13): managed only from the POS
+    @Column(name = "customer_return_id", updatable = false)
+    private UUID customerReturnId;
+
+    // Money a supplier gave back for a return (INV-16): managed only from Compras
+    @Column(name = "supplier_return_id", updatable = false)
+    private UUID supplierReturnId;
+
     // Creation audit (apart from transactionDate)
     @Column(name = "created_by", nullable = false, length = 100, updatable = false)
     private String createdBy;
