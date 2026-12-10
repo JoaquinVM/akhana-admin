@@ -9,6 +9,10 @@
   font-size: 0.8125rem;
 }
 
+.chosen-product .hint {
+  margin-left: 0.375rem;
+}
+
 .chosen-product {
   display: flex;
   align-items: center;
