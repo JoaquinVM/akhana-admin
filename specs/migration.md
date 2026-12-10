@@ -346,6 +346,28 @@ versión 34.1 para publicarse sola sobre `v1.14.0` (producción en V34) y correr
 - Queda fuera: los Bs 635 que la tienda le debe a Mami en Deudas (Ecochef 45, Bien Star 450 y 140), por confirmar con
   ella.
 
+## Ajuste con los bancos, 07-09/12/2026
+
+Cajas #178-#180 contra el extracto de Altoke y el del Banco Económico de Mami, decidido por Joaquín el 10-12. Del 07-12
+al 09-12 el QR de la tienda cobró en la cuenta del Banco Económico de Mami, que pasó a Altoke lo registrado como venta
+QR (440 del 07-12, 795 del 08-12 y 386 del 09-12, este último el 10-12). Las cajas no cambian: siguen cuadrando
+(sobrante de 28 en la #179, ya registrado).
+
+- **Caja chica** (cuenta nueva, saldo inicial 0): la #179 retiró 3.000 «a Bisa», donde no entraron. Ese retiro pasa a
+  Caja → Altoke 2.500 (lo que depositó Mami) y se agrega Caja → Caja chica 500, los dos en la #179.
+- **Anticipo Mami → Bisa 517,05**: el sobrante de las dos primeras rendiciones (18.000 − 17.482,95), que Mami devolvió
+  el 01-12 al BNB de Joaquín y él depositó en Bisa el 10-12.
+- **Altoke +108**: venta sin registrar, transferencia de una clienta el 07-12 a las 11:41 (categoría Ventas).
+- **Anticipo Mami +139**: tres cobros QR del 07-12 sin venta registrada (15, 46 y 78) que quedaron en la cuenta de
+  Mami y no pasó a Altoke; los rinde con lo demás (categoría Ventas).
+- Fuera del ajuste, en la app desde Anticipo Mami: el envío de 35 del PED-000104 (yogur de Mimi, pagado 360) y el
+  pago de 394 del PED-000113 (Ecochef, pagado 400; los 6 restantes fueron un gasto personal de Mami).
+- **Aplicado a mano** el 10-12-2026 a las 13:20, con `psql` en una sola transacción (respaldo previo
+  `akhana-20261210-1320-pre-deploy.dump`). Se identifica por la nota «Ajuste con los bancos, 07-09/12/2026» y no se
+  repite si ya existe Caja chica con ese saldo inicial. Verificado después: Bisa 7.356,73 y Altoke 23.860,65 (iguales a
+  los bancos, con la venta QR de 4 del 10-12), Anticipo Mami 6.139, Caja chica 500 y Efectivo 23.348,21, cada saldo
+  igual a la suma de sus movimientos sin los históricos.
+
 ## FIN-11 · Pedidos
 
 - **Cuando** se migra un pedido de la hoja Pedidos **entonces** se crea con el número `PED-H<COD>` (por ejemplo
