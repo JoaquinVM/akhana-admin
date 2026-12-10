@@ -448,6 +448,109 @@ Ejemplo: Té verde controla stock desde hace 4 días con 20 a Bs 10; hace 2 día
 permiso de cualquiera de las dos; las alertas del tablero van con el permiso del tablero (`DASHBOARD`). El orden de
 bloqueo de T-14 suma el stock de los productos al final, todos juntos y por id.
 
+## Trabajo 3 · Bonificaciones y devoluciones
+
+### COM-28, INV-22 · Bonificaciones en el pedido
+
+Ejemplo: Té verde, 12 × Bs 10,00 pagados y 1 bonificado, envío Bs 15,00.
+
+| Línea | Costo unitario | Subtotal | Parte del envío | Entra al stock |
+| --- | --- | --- | --- | --- |
+| Té verde × 12 | 10,00 | 120,00 | 15,00 | 12 u por Bs 135,00 |
+| Té verde × 1 · Bonificación | — | Sin cargo | 0,00 | 1 u por Bs 0,00 |
+| Total del pedido y saldo | | 120,00 | | 13 u, Bs 135,00 (10,38) |
+
+- **Cuando** se registra o se edita un pedido **entonces** una línea puede ser bonificación: «+1 bonif.» en una línea
+  pagada agrega una unidad gratis de ese producto en su propia línea (12 + 1), y «Como bonificación» junto al buscador
+  agrega gratis un producto que no está en el pedido. Lleva cantidad y empaque (COM-29) y no tiene costo que escribir.
+- **Cuando** se guarda **entonces** su costo es 0 (otro costo: «La bonificación de '<producto>' no tiene costo: su
+  costo unitario es Bs 0.00.»), no suma al total, al saldo ni a lo que se le debe al proveedor (COM-04, COM-08) y no
+  recibe parte del envío (INV-07).
+- **Cuando** el pedido se marca Entregado **entonces** primero entra lo pagado y después lo bonificado, a costo 0, y baja
+  el promedio: 12 a Bs 10 + 1 = 13 a Bs 9,2308 (se lee Bs 9,23). Así, con el stock en 0 o en negativo, la entrada que
+  fija el promedio es la pagada (D3): −2 a Bs 10, entran 12 a Bs 10 y 1 bonificada → 11 u por Bs 100,00.
+- **Cuando** hay bonificación **entonces** no cambia el último costo ni el último precio del proveedor, no sale la
+  alerta de COM-03 y el precio sugerido usa lo pagado (con su envío, INV-07).
+- **Cuando** al editar (COM-11) llegó algo de más sin cobrarse **entonces** se agrega como bonificación y entra al stock
+  si el pedido ya estaba entregado; el historial dice «Bonificación agregada: Té verde × 1». Una línea no pasa de
+  pagada a bonificación ni al revés: «Una línea no pasa de pagada a bonificación ni al revés: quítala y agrega otra.»
+  (D2).
+- **Cuando** se edita un pedido entregado y se agrega cualquier línea **entonces** entra al stock (antes del trabajo 3
+  no entraba: al guardar, el pedido reemplazaba la línea nueva por su copia).
+- **Cuando** la lectura (COM-20) trae una línea marcada como bonificación, regalo, obsequio, sin cargo o «+1», o con
+  precio 0 **entonces** la propone como bonificación a costo 0; «12 + 1» se lee como dos líneas del mismo producto.
+- **Cuando** el pedido vuelve a Pendiente o se anula **entonces** sale también lo bonificado (INV-14).
+
+### INV-13 · Devolución de cliente en el POS
+
+Ejemplo: se devuelven 2 Té verde (promedio Bs 10,00) y se dan Bs 30,00.
+
+| Elección | Kardex | Stock | Caja |
+| --- | --- | --- | --- |
+| Vuelve a la venta | Devolución de cliente +2 a 10,00 | +2, +Bs 20,00 | Gasto «Devolución» Bs 30,00 |
+| Merma | Devolución de cliente +2 a 10,00 y Ajuste · Merma −2 a 10,00 | sin cambio | Gasto «Devolución» Bs 30,00 |
+
+- **Cuando** se abre la pestaña «Devoluciones» de «Transacciones de la sesión» en el POS y se pulsa «Registrar
+  devolución» **entonces** se elige el producto (no los especiales), la cantidad en su unidad base (unidades, o kilos
+  con 3 decimales; D4), el monto que se devuelve (se propone cantidad × precio de venta actual y se puede cambiar) y si
+  vuelve a la venta o es merma. Sin buscar la venta (P-09).
+- **Cuando** se registra **entonces** necesita la caja abierta («Abre la caja para registrar una devolución.»), lleva
+  número `DEV-000001` y el día de su caja (CAJ-11), y el dinero sale en efectivo de Caja como gasto con la categoría de
+  sistema «Devolución», que no se usa a mano: baja el efectivo esperado; si pasa lo esperado se avisa sin bloquear
+  (CAJ-03).
+- **Cuando** vuelve a la venta **entonces** entra al promedio del momento; **cuando** es merma **entonces** el kardex
+  muestra lo que volvió y su salida por merma, y el stock no cambia (D5).
+- **Cuando** se anula con motivo mientras su caja está abierta **entonces** el dinero vuelve a Caja y sale del stock lo
+  que entró (una devolución por merma no mueve nada, D12). Con la caja cerrada: «La devolución es de una caja cerrada;
+  no se puede anular.». Su gasto no se anula desde la lista de gastos ni desde Finanzas.
+- **Cuando** se ve «Ventas por día» (FIN-10) **entonces** las devoluciones activas restan de las ventas del día de su
+  caja en «Devoluciones» y «Ventas netas», también en el Excel y en un día sin ventas (`reports.md`). El Dashboard
+  sigue con las ventas normales (D9).
+- Reintentar el registro no lo duplica: la pantalla manda el mismo id (como POS-18).
+
+### INV-16 · Devolución a proveedor
+
+Ejemplo: PED con 12 Té verde a Bs 10,00 y envío Bs 12,00 (entraron a Bs 11,00); se devuelven 2.
+
+| Situación del pedido | Monto | Cómo se resuelve |
+| --- | --- | --- |
+| Sin pagar (saldo 120,00) | 20,00 | Saldo 100,00 |
+| Pagado 70,00 (saldo 50,00) y se devuelven 6 | 60,00 | Saldo 0,00 y 10,00 a favor o devueltos |
+| Pagado entero (saldo 0,00) | 20,00 | 20,00 a favor o devueltos |
+
+- **Cuando** se abre un pedido entregado en Compras y se pulsa «Devolver al proveedor» **entonces** se escribe, por
+  línea, cuánto vuelve en su unidad base, hasta lo que llegó menos lo ya devuelto («De 'Té verde' quedan 1 por devolver
+  en este pedido.»). Un pedido pendiente no admite devoluciones.
+- **Cuando** se registra **entonces** lleva número `DVP-000001`; sale del stock al costo con que entró su línea, con su
+  parte del envío (2 × 11,00 = 22,00, D6); y su monto es lo que costó esa parte sin envío (2 × 10,00 = 20,00). La última
+  devolución de una línea toma lo que queda de su subtotal: 3 a 33,33 devueltos de a 1 suman 99,99.
+- **Cuando** el pedido debe **entonces** el monto baja primero su saldo (saldo = líneas − devuelto − pagado; Por pagar y
+  el Dashboard lo siguen). Lo que pasa de lo que se debía, porque ya estaba pagado, se elige en cada caso:
+  - «Saldo a favor»: el próximo pedido que se registre a ese proveedor lo toma solo, como un pago «Saldo a favor (devolución)»
+    sin dinero, hasta su total; el formulario lo avisa y el pago inicial propone lo que falta (D8);
+  - «Dinero devuelto»: un ingreso «Devolución de proveedor» en una cuenta que no es Caja (D7, FIN-02).
+  Sin elegir: «Lo devuelto pasa en Bs 10.00 lo que falta pagar del pedido: elige saldo a favor o dinero devuelto.»
+- **Cuando** se anula con motivo **entonces** vuelve al stock lo que salió, al valor con que salió, el pedido vuelve a
+  deber, el saldo a favor deja de estar y la cuenta devuelve el dinero (sin quedar en negativo, FIN-06). Si su saldo a
+  favor ya pagó otro pedido: «El saldo a favor de esta devolución ya se usó en otro pedido de <proveedor>; anula antes
+  el pago «Saldo a favor» de ese pedido.». Anular ese pago deja el saldo otra vez a favor.
+- **Cuando** un pedido tiene devoluciones activas **entonces** no se anula ni vuelve a Pendiente («El pedido tiene
+  devoluciones al proveedor; anúlalas primero.»), no cambia de proveedor, su línea no baja de lo devuelto ni se quita, y
+  lo pagado no puede pasar lo que se debe después de las devoluciones.
+- **Cuando** se ve el detalle del pedido **entonces** «Devuelto al proveedor» resta del total y «Devoluciones al
+  proveedor» lista cada una con qué volvió, cómo se resolvió y «Anular». El dinero devuelto no se anula desde Finanzas.
+- Reintentar el registro no lo duplica (mismo id, como COM-27).
+
+### INV-10 · La venta sin stock, a la vista
+
+- **Cuando** una venta se confirmó con «¿Vender igual?» **entonces** el detalle de la venta y el historial (también la
+  lista de ventas del POS) dicen «Sin stock registrado» (D1 de la sesión coordinadora; la marca ya se guardaba).
+
+### Permisos (P-33)
+
+La devolución de cliente usa el permiso del POS (`POS`); las bonificaciones y la devolución a proveedor, el de Compras
+(`PURCHASES`).
+
 ## Modelo de datos (migración `V38__product_packaging.sql`)
 
 - `product_presentations`: `weight_kg` pasa a `base_quantity`; nueva `sold BOOLEAN NOT NULL DEFAULT TRUE`.
@@ -482,6 +585,21 @@ bloqueo de T-14 suma el stock de los productos al final, todos juntos y por id.
   último de cada producto.
 - `stock_counts.cyclic` y `stock_count_planned_products`: el conteo cíclico y los productos que le tocaban al empezar.
 
+### Bonificaciones y devoluciones (migración `V42__inventory_returns_bonuses.sql`)
+
+- `purchase_items.bonus`: línea de bonificación, con costo y subtotal 0 (restricción de la base).
+- `purchases.returned_amount`: lo que las devoluciones al proveedor bajaron de lo que se debe.
+- `customer_returns`: la devolución de cliente, con su caja, su día, el producto (copia), cantidad, monto, si vuelve a
+  la venta, el id del reintento y su anulación.
+- `supplier_returns` y `supplier_return_items`: la devolución a proveedor, su pedido y proveedor, cómo se repartió el
+  monto (saldo, a favor, devuelto y la cuenta) y, por línea, cantidad base y monto.
+- `purchase_payments.supplier_credit`: pago con saldo a favor, sin cuenta ni persona.
+- `financial_transactions.customer_return_id` y `supplier_return_id`: el dinero de cada devolución.
+- `stock_movements`: tipos `CUSTOMER_RETURN`, `CUSTOMER_RETURN_VOID`, `SUPPLIER_RETURN` y `SUPPLIER_RETURN_VOID`, y las
+  columnas `customer_return_id` y `supplier_return_item_id`.
+- Categorías de sistema «Devolución» (gasto, `CUSTOMER_RETURN`) y «Devolución de proveedor» (ingreso,
+  `SUPPLIER_REFUND`); si ya había una con ese nombre, pasa a ser la de sistema.
+
 ## API
 
 | Método y ruta | Qué hace |
@@ -511,6 +629,12 @@ bloqueo de T-14 suma el stock de los productos al final, todos juntos y por id.
 | `POST /api/inventory/counts` | INV-17: `{ cyclic: true }` empieza el conteo cíclico; cada conteo responde `cyclic`. |
 | `GET /api/inventory/alerts` | INV-20: las alertas del tablero. `DASHBOARD`. |
 | `GET /api/inventory/reports?from=&to=`, `GET …/reports/export` | INV-21: por producto, categoría y proveedor, y su Excel. `INVENTORY_REPORTS`. |
+| `POST /api/purchases`, `PUT /api/purchases/{id}` | COM-28: cada línea acepta `bonus`; responde `bonus` y `returnedQuantity`, y el pedido `returnedAmount` y `returns`. |
+| `POST /api/purchases/{id}/returns` | INV-16: `{clientRequestId, lines: [{purchaseItemId, quantity}], excess: CREDIT \| REFUND, refundAccountId, comment}`. `PURCHASES`. |
+| `POST /api/purchases/{id}/returns/{returnId}/void` | INV-16: anula con motivo. `PURCHASES`. |
+| `GET /api/purchases/supplier-credit?supplierId=` | INV-16: el saldo a favor del proveedor. `PURCHASES`. |
+| `POST /api/customer-returns`, `GET /api/customer-returns/session/{id}`, `POST /api/customer-returns/{id}/void` | INV-13: registra, lista las de una caja y anula con motivo. `POS`. |
+| `GET /api/sales/...` | INV-10: la venta responde `negativeStockConfirmed`. |
 
 ## Tareas
 
@@ -546,11 +670,25 @@ bloqueo de T-14 suma el stock de los productos al final, todos juntos y por id.
 
 ### 3. Bonificaciones y devoluciones
 
-Agrega aquí sus escenarios cuando empieza.
+- [x] Migración `V42__inventory_returns_bonuses.sql`.
+- [x] Bonificaciones en el pedido y su entrada a costo 0 (`PurchaseServiceImpl`, `InventoryServiceImpl.syncPurchase`),
+  con la lectura (`OpenAiPurchaseReader`, `PurchaseReadingServiceImpl` y los prompts).
+- [x] Devolución a proveedor con saldo a favor o dinero devuelto (`SupplierReturnServiceImpl`) y su stock
+  (`InventoryServiceImpl.recordSupplierReturn`).
+- [x] Devolución de cliente en el POS (`CustomerReturnServiceImpl`, `CustomerReturnController`) y «Devoluciones» en
+  «Ventas por día» (`ReportServiceImpl`, `ReportExportServiceImpl`).
+- [x] Frontend: bonificación en el formulario y el detalle del pedido, «Devolver al proveedor», aviso de saldo a favor,
+  pestaña «Devoluciones» del POS, columnas del reporte y «Sin stock registrado» en el detalle y el historial. Compras
+  se carga en diferido para que el bundle inicial quede bajo el tope.
+- [x] Pruebas: `PurchaseBonusIntegrationTest`, `SupplierReturnIntegrationTest`, `CustomerReturnIntegrationTest`,
+  `PurchaseReadingServiceTest`, `EndpointAuthorizationTest`, `PurchaseWriteEndpointTest` y, en el frontend,
+  `purchase-form-modal`, `purchase-detail-modal`, `supplier-return-modal`, `customer-return-modal`, `customer-returns`,
+  `session-transactions`, `sales-by-day-report`, `sales-table` y `sale-detail-modal`. Contratos regenerados.
+- [ ] Al encender la lectura (COM-20), revisar con facturas reales que proponga bien las bonificaciones.
 
 ### 4. Reposición y análisis
 
-- [x] Migración `V41__inventory_replenishment.sql` (si el trabajo 3 mergea antes con una V41, se renumera).
+- [x] Migración `V41__inventory_replenishment.sql`.
 - [x] Mínimo sugerido y a mano (`StockMinimums`, `ReplenishmentServiceImpl`), Para pedir con su pedido y su mensaje
   (`ReplenishmentController`), conteo cíclico (`CycleCountServiceImpl`), alertas y reportes con su Excel
   (`InventoryAnalysisServiceImpl`, `InventoryAnalysisController`, `ReportExportServiceImpl`).

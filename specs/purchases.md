@@ -209,6 +209,8 @@ agrupados por proveedor (`GET /api/purchases/payables`).
   los proveedores van por nombre y sus pedidos del más antiguo al más reciente.
 - **Cuando** se filtra por proveedor **entonces** solo aparece ese proveedor.
 - Desde la vista se abre el detalle del pedido para pagarlo (COM-05).
+- **Cuando** el pedido tiene devoluciones al proveedor **entonces** su saldo es líneas − devuelto − pagado (INV-16,
+  `inventory.md`); las bonificaciones (COM-28) no suman al saldo.
 
 ## COM-09 · Anulación de pedidos y pagos
 
@@ -395,7 +397,11 @@ una transacción nueva, que encuentra el pedido (`ClientRequestRetry`). Pruebas 
 
 Pedido y Transporte son categorías de gasto que el código necesita, como Ventas: la migración les pone
 `financial_categories.system_key` (`PURCHASE_PAYMENT`, `PURCHASE_SHIPPING`), reutilizando las que ya existan con
-ese nombre. Finanzas no las elimina: «Las categorías de sistema no se pueden eliminar.»
+ese nombre. Finanzas no las elimina: «Las categorías de sistema no se pueden eliminar.» Desde la V2, «Devolución de
+proveedor» (ingreso, `SUPPLIER_REFUND`) registra el dinero que devuelve un proveedor (INV-16, `inventory.md`).
+
+Las bonificaciones (COM-28) y la devolución a proveedor (INV-16), con sus escenarios, están en `inventory.md`,
+«Trabajo 3 · Bonificaciones y devoluciones».
 
 ## API
 

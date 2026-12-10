@@ -161,6 +161,11 @@ El sistema SHALL calcular el efectivo esperado en un solo lugar del servidor com
 - **WHEN** se anula un gasto o una transferencia de Caja de la caja abierta
 - **THEN** el efectivo esperado deja de contarlo
 
+#### Scenario: Devolución de cliente (INV-13)
+- **WHEN** se registra en el POS una devolución de Bs 30.00 con la caja abierta
+- **THEN** sale de Caja como gasto «Devolución» de esa caja y el efectivo esperado baja Bs 30.00; al anularla, vuelve.
+  Se lista y se anula en la pestaña «Devoluciones», no en la de gastos (`inventory.md`)
+
 ### Requirement: Movimientos de Caja con caja abierta (T-16)
 El sistema SHALL exigir una caja abierta para todo gasto o transferencia que salga o entre a la cuenta Caja y vincularlo a esa caja en el servidor, ignorando la caja que envíe el cliente.
 

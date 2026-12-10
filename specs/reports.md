@@ -52,6 +52,7 @@ Reemplaza Resumen Ventas Diario. Una fila por día con ventas, agrupadas por mes
 | Ventas normales | Ventas (cantidad de tickets), Cantidad, Total, Costo, Utilidad, Margen % |
 | Ventas al costo | Ventas, Cantidad, Total |
 | Total | Total (normales + al costo), Utilidad |
+| Devoluciones (V2) | Devoluciones, Ventas netas |
 
 - **Cuando** el 17-07 hay ventas normales por Bs 2.745,00 con costo Bs 2.104,16 **entonces** la fila del 17-07
   muestra Total Bs 2.745,00, Costo Bs 2.104,16, Utilidad Bs 640,84 y Margen 23,35 %.
@@ -69,6 +70,9 @@ Reemplaza Resumen Ventas Diario. Una fila por día con ventas, agrupadas por mes
 - **Cuando** una venta se registra a las 23:30 del 17-07 en Bolivia (03:30 del 18-07 UTC) **entonces** cuenta en
   el 17-07.
 - **Cuando** un día no tiene ventas activas **entonces** no aparece; un mes sin ventas tampoco.
+- **Cuando** hay devoluciones de clientes (INV-13) **entonces** «Devoluciones» suma las activas del día de su caja
+  (CAJ-11) y «Ventas netas» es Total − Devoluciones; un día con devoluciones y sin ventas aparece igual. La utilidad no
+  cambia: el costo de lo que vuelve lo lleva el kardex. Lo mismo en el Excel, con dos columnas al final.
 - **Cuando** hay líneas libres (POS-11 a POS-13) **entonces** van en las columnas Por asignar y Sin identificar
   (suman al total del día, no a la utilidad) y De terceros (fuera del total); detalle en `specs/sales.md`,
   «Reportes con ventas por asignar, sin identificar y de terceros».
