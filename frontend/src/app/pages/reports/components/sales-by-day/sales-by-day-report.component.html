@@ -12,7 +12,8 @@
   <p class="report-hint">
     La utilidad y el margen son solo de las ventas normales. Las ventas a crédito cuentan el día en que se vendieron.
     «Por asignar» suma al total pero no a la utilidad hasta asignarse; «Sin identificar» suma al total y nunca a la
-    utilidad; las ventas de terceros no son de la tienda.
+    utilidad; las ventas de terceros no son de la tienda. «Devoluciones» es el efectivo devuelto a clientes desde la
+    caja de ese día y se resta en «Ventas netas».
   </p>
   <app-report-export-button report="sales-by-day" [from]="fromDate()" [to]="toDate()"
                             [disabled]="isLoading() || !report()" />
@@ -45,6 +46,8 @@
               <th rowspan="2" class="num group-at-cost">Sin identificar</th>
               <th rowspan="2" class="num">De terceros</th>
               <th colspan="2" class="group">Total</th>
+              <th rowspan="2" class="num group-total">Devoluciones</th>
+              <th rowspan="2" class="num">Ventas netas</th>
             </tr>
             <tr>
               <th class="num">Ventas</th>
@@ -101,4 +104,6 @@
   <td class="num muted">{{ row.thirdPartyTotal | number:'1.2-2' }}</td>
   <td class="num group-total strong">Bs {{ row.total | number:'1.2-2' }}</td>
   <td class="num strong">{{ row.profit | number:'1.2-2' }}</td>
+  <td class="num group-total">{{ (row.returnsTotal ?? 0) > 0 ? '− ' + (row.returnsTotal | number:'1.2-2') : '0.00' }}</td>
+  <td class="num strong">Bs {{ (row.netTotal ?? row.total) | number:'1.2-2' }}</td>
 </ng-template>

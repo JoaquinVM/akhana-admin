@@ -12,6 +12,8 @@
   "purchaseId" : null,
   "creditorRepaymentId" : null,
   "customerCollectionId" : null,
+  "customerReturnId" : null,
+  "supplierReturnId" : null,
   "historical" : false,
   "sourceAccount" : {
     "id" : "acc00000-0000-0000-0000-000000000001",

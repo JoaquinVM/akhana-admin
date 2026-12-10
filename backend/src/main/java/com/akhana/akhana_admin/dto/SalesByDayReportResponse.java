@@ -34,6 +34,19 @@ public record SalesByDayReportResponse(LocalDate from, LocalDate to, List<Month>
                       BigDecimal unidentifiedTotal,
                       BigDecimal thirdPartyTotal,
                       BigDecimal total,
-                      BigDecimal profit) {
+                      BigDecimal profit,
+                      // INV-13: what customer returns gave back that day (by the day of their session) and the sales
+                      // once that is taken off
+                      BigDecimal returnsTotal,
+                      BigDecimal netTotal) {
+
+        public Row(LocalDate date, long normalSales, BigDecimal normalQuantity, BigDecimal normalTotal,
+                   BigDecimal normalCost, BigDecimal normalProfit, BigDecimal normalMargin, long atCostSales,
+                   BigDecimal atCostQuantity, BigDecimal atCostTotal, BigDecimal pendingTotal,
+                   BigDecimal unidentifiedTotal, BigDecimal thirdPartyTotal, BigDecimal total, BigDecimal profit) {
+            this(date, normalSales, normalQuantity, normalTotal, normalCost, normalProfit, normalMargin, atCostSales,
+                atCostQuantity, atCostTotal, pendingTotal, unidentifiedTotal, thirdPartyTotal, total, profit,
+                BigDecimal.ZERO.setScale(2), total);
+        }
     }
 }

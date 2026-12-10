@@ -88,4 +88,10 @@ public interface InventoryService {
 
     /** INV-16, RG-03: a voided return to the supplier brings back what left, at the value it left with. */
     void reverseSupplierReturn(com.akhana.akhana_admin.model.SupplierReturn supplierReturn, String reason, String username);
+
+    /** INV-13: what a customer returns enters at the average of the moment; as waste it leaves again right away (D5). */
+    void recordCustomerReturn(com.akhana.akhana_admin.model.CustomerReturn customerReturn, String username);
+
+    /** INV-13, RG-03: a voided customer return takes out of the stock what it put in. */
+    void reverseCustomerReturn(com.akhana.akhana_admin.model.CustomerReturn customerReturn, String reason, String username);
 }

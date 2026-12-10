@@ -88,6 +88,9 @@ export interface FinancialTransaction {
   creditorRepaymentId?: string | null;
   // Income of a customer's collection (DEU-06): managed from Deudas
   customerCollectionId?: string | null;
+  // INV-13, INV-16: the money of a customer or supplier return; voided only with its return
+  customerReturnId?: string | null;
+  supplierReturnId?: string | null;
   cashSessionId?: string;
   // FIN-11: migrated from Transacc.; not part of balances, never edited or voided
   historical?: boolean;

@@ -51,6 +51,10 @@ class ReportServiceTest {
     @Mock
     private ConsumptionRepository consumptionRepository;
 
+    // INV-13: no customer returns unless a test says so
+    @Mock
+    private com.akhana.akhana_admin.repository.CustomerReturnRepository customerReturnRepository;
+
     // The store's clock, handed to the service by constructor
     @Spy
     private Clock clock = Clock.system(StoreFormat.STORE_ZONE);
@@ -708,7 +712,7 @@ class ReportServiceTest {
     @DisplayName("Sin fechas, el mes en curso y hoy son los de La Paz: el 1 a las 00:00 ya es el mes nuevo")
     void defaultRangeFollowsTheStoreClock(String instant, String from, String to) {
         ReportServiceImpl service = new ReportServiceImpl(saleRepository, financialTransactionRepository,
-                consumptionRepository, StoreClocks.at(instant));
+                consumptionRepository, customerReturnRepository, StoreClocks.at(instant));
         stubRows();
 
         SalesByDayReportResponse report = service.getSalesByDay(null, null);

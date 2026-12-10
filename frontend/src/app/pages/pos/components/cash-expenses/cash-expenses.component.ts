@@ -35,7 +35,8 @@ export class CashExpensesComponent {
   readonly isVoiding = signal<boolean>(false);
 
   openVoidModal(tx: FinancialTransaction): void {
-    if (tx.status === 'ANULADO' || !this.canOperate()) return;
+    // INV-13: the money of a customer return is voided with the return, in its own tab
+    if (tx.status === 'ANULADO' || !this.canOperate() || tx.customerReturnId) return;
     this.voidTarget.set(tx);
     this.voidReason.set('');
     this.voidError.set(null);

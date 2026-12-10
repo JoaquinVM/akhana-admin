@@ -54,6 +54,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         ConsumptionController.class,
         CreditorController.class,
         CustomerController.class,
+        CustomerReturnController.class,
         DashboardController.class,
         DebtController.class,
         FinancialAccountController.class,
@@ -182,6 +183,7 @@ class EndpointAuthorizationTest {
     @MockitoBean private ProductPhotoService productPhotoService;
     @MockitoBean private PurchaseService purchaseService;
     @MockitoBean private SupplierReturnService supplierReturnService;
+    @MockitoBean private CustomerReturnService customerReturnService;
     @MockitoBean private PurchasePhotoService purchasePhotoService;
     @MockitoBean private PurchaseReadingService purchaseReadingService;
     @MockitoBean private QuickProductService quickProductService;
@@ -236,6 +238,10 @@ class EndpointAuthorizationTest {
                 both(get, "/api/sales/" + ID, null),
                 both(get, "/api/sales/session/" + ID, null),
                 both(post, "/api/sales/" + ID + "/void", VOID_SALE),
+                // INV-13: devolución de cliente, en el POS (P-33)
+                both(post, "/api/customer-returns", "{\"productId\":\"" + ID + "\",\"quantity\":1,\"amount\":15,\"restock\":true}"),
+                both(get, "/api/customer-returns/session/" + ID, null),
+                both(post, "/api/customer-returns/" + ID + "/void", "{\"voidReason\":\"Error\"}"),
                 both(post, "/api/sales/" + ID + "/items/" + ID + "/assign", "{\"productId\":\"" + ID + "\"}"),
                 both(post, "/api/sales/" + ID + "/items/" + ID + "/close-unidentified", null),
                 // Catálogo: productos (costo y precio), categorías, etiquetas, productos rápidos

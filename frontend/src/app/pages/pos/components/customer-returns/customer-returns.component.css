@@ -1,0 +1,49 @@
+.returns-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.hint {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.returns-header .hint {
+  display: inline;
+}
+
+.voided-row {
+  opacity: 0.6;
+}
+
+.line-through {
+  text-decoration: line-through;
+}
+
+.returns-total {
+  text-align: right;
+  margin-top: 0.5rem;
+}
+
+.transactions-empty {
+  text-align: center;
+  padding: 1.5rem 1rem;
+  color: var(--text-secondary);
+}
+
+.void-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
