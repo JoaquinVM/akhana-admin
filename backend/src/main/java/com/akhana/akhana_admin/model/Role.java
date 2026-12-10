@@ -24,7 +24,8 @@ public enum Role {
         Permission.CONSUMPTIONS,
         Permission.INVENTORY_STOCK,
         Permission.INVENTORY_KARDEX,
-        Permission.INVENTORY_COUNTS
+        Permission.INVENTORY_COUNTS,
+        Permission.INVENTORY_REORDER
     )),
     ADMINISTRATOR(EnumSet.allOf(Permission.class));
 

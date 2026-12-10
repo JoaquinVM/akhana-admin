@@ -15,7 +15,7 @@ describe('CountDetailComponent', () => {
   };
   const count: StockCount = {
     id: 'c1', number: 3, categoryId: 'cat', categoryName: 'Snacks', status: 'ABIERTO', createdBy: 'ana',
-    createdAt: '2026-11-22T12:00:00Z', closedBy: null, closedAt: null, countedProducts: 0, products: [bar]
+    createdAt: '2026-11-22T12:00:00Z', closedBy: null, closedAt: null, countedProducts: 0, products: [bar], cyclic: false
   };
 
   let fixture: ComponentFixture<CountDetailComponent>;

@@ -72,6 +72,12 @@ export const routes: Routes = [
         data: { permission: PERMISSIONS.INVENTORY_COUNTS }
       },
       {
+        path: 'inventory/reorder',
+        loadComponent: () => import('./pages/inventory/reorder/reorder.component').then(m => m.ReorderComponent),
+        canActivate: [permissionGuard],
+        data: { permission: PERMISSIONS.INVENTORY_REORDER }
+      },
+      {
         path: 'inventory/counts/:id',
         loadComponent: () => import('./pages/inventory/counts/count-detail.component').then(m => m.CountDetailComponent),
         canActivate: [permissionGuard],

@@ -19,6 +19,7 @@
     <div class="summary-tile"><span>Valor al costo</span><strong>Bs {{ totalValue() | number:'1.2-2' }}</strong></div>
     <div class="summary-tile"><span>Por contar</span><strong>{{ toCount() }}</strong></div>
     <div class="summary-tile"><span>Stock negativo</span><strong>{{ negatives() }}</strong></div>
+    <div class="summary-tile"><span>Bajo el mínimo</span><strong>{{ belowMinimumCount() }}</strong></div>
   </div>
 
   <div class="filters-card filters-stacked">
@@ -57,11 +58,12 @@
             <th scope="col" class="text-right">Costo promedio</th>
             <th scope="col" class="text-right">Valor</th>
             <th scope="col">Por llegar</th>
+            <th scope="col" class="text-right">Mínimo</th>
           </tr>
         </thead>
         <tbody>
           @if (isLoading()) {
-            <tr><td colspan="6" class="text-center">Cargando existencias…</td></tr>
+            <tr><td colspan="7" class="text-center">Cargando existencias…</td></tr>
           } @else {
             @for (item of visible(); track item.productId) {
               <tr>
@@ -79,10 +81,19 @@
                 <td class="text-right">{{ item.averageCost == null ? '—' : ('Bs ' + (item.averageCost | number:'1.2-2')) }}</td>
                 <td class="text-right">{{ item.value == null ? '—' : ('Bs ' + (item.value | number:'1.2-2')) }}</td>
                 <td>{{ incoming(item) ?? '' }}</td>
+                <td class="text-right">
+                  @if (item.minimum != null) {
+                    <button type="button" class="link-button" [class.qty-negative]="belowMinimum(item)"
+                            [attr.aria-label]="'Cambiar el mínimo de ' + item.name" (click)="editMinimum(item)">{{ minimumText(item) }}</button>
+                    <div class="muted">{{ item.manualMinimum ? 'A mano' : 'Sugerido' }}</div>
+                  } @else {
+                    —
+                  }
+                </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="6">
+                <td colspan="7">
                   <div class="table-empty">
                     <div class="table-empty-icon"><app-icon name="empty" /></div>
                     <h4 class="table-empty-title">No hay productos con este filtro</h4>
@@ -95,4 +106,6 @@
       </table>
     </div>
   </div>
+
+  <app-minimum-editor [target]="editingMinimum()" (saved)="onMinimumSaved($event)" (closed)="editingMinimum.set(null)" />
 </div>

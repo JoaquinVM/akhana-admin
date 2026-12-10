@@ -247,10 +247,16 @@ public class PurchaseServiceImpl implements PurchaseService {
     @Override
     @Transactional(propagation = Propagation.SUPPORTS)
     public PurchaseResponse registerPurchase(PurchaseRequest request, String username) {
-        return ClientRequestRetry.run(transactionTemplate, () -> recordPurchase(request, username));
+        return ClientRequestRetry.run(transactionTemplate, () -> recordPurchase(request, false, username));
     }
 
-    private PurchaseResponse recordPurchase(PurchaseRequest request, String username) {
+    @Override
+    @Transactional(propagation = Propagation.SUPPORTS)
+    public PurchaseResponse registerEstimatedPurchase(PurchaseRequest request, String username) {
+        return ClientRequestRetry.run(transactionTemplate, () -> recordPurchase(request, true, username));
+    }
+
+    private PurchaseResponse recordPurchase(PurchaseRequest request, boolean estimatedCosts, String username) {
         if (request.items() == null || request.items().isEmpty()) {
             throw new IllegalArgumentException(NO_ITEMS);
         }
@@ -278,7 +284,8 @@ public class PurchaseServiceImpl implements PurchaseService {
             }
             throw e;
         }
-        boolean fromText = reading != null && reading.getSource() == PurchaseReadingSource.TEXT;
+        // INV-19: armed from Para pedir with the costs of the system, it waits for its real costs like one from a text
+        boolean fromText = estimatedCosts || (reading != null && reading.getSource() == PurchaseReadingSource.TEXT);
         if (fromText && request.deliveryStatus() == DeliveryStatus.ENTREGADO) {
             throw new IllegalArgumentException(TEXT_STAYS_PENDING);
         }

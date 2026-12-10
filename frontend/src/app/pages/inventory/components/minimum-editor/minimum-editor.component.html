@@ -1,0 +1,23 @@
+<app-modal [isOpen]="!!target()" [title]="'Mínimo de ' + (target()?.name ?? '')"
+           subtitle="Bajo el mínimo, contando lo que está por llegar, el producto aparece en Para pedir" size="sm"
+           (close)="closed.emit()">
+  <form (ngSubmit)="save()">
+    @if (error()) {
+      <div class="alert alert-danger" role="alert"><span>{{ error() }}</span></div>
+    }
+    <p class="muted">Sugerido con la venta diaria y los días del proveedor: <strong>{{ suggestedText() }}</strong></p>
+    <div class="form-group">
+      <label class="form-label" for="minimum-value">Mínimo fijado a mano ({{ unitLabel() }})</label>
+      <input id="minimum-value" type="number" min="0" class="form-control" name="minimum"
+             [step]="target()?.saleUnit === 'KILOGRAM' ? 0.001 : 1"
+             placeholder="Vacío: usa el sugerido" [ngModel]="value()" (ngModelChange)="value.set($event)" />
+    </div>
+    <div class="form-actions">
+      @if (target()?.manualMinimum) {
+        <button type="button" class="btn btn-outline" (click)="useSuggested()" [disabled]="isSaving()">Usar el sugerido</button>
+      }
+      <button type="button" class="btn btn-ghost" (click)="closed.emit()" [disabled]="isSaving()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="isSaving()">{{ isSaving() ? 'Guardando…' : 'Guardar' }}</button>
+    </div>
+  </form>
+</app-modal>

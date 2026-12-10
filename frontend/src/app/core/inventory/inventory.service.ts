@@ -4,8 +4,12 @@ import { Observable } from 'rxjs';
 import {
   Kardex, StockAdjustmentRequest, StockCount, StockCountLineRequest, StockCountReview, StockItem, StockLevel
 } from './models/inventory.models';
+import {
+  CycleCountPlan, InventorySettings, InventorySettingsRequest, Reorder, ReorderPurchase, ReorderPurchaseRequest,
+  StockMinimum
+} from './models/replenishment.models';
 
-// V2 · Inventario: Existencias, Kardex and Conteo (INV-01 to INV-05, INV-18)
+// V2 · Inventario: Existencias, Kardex, Conteo and Para pedir (INV-01 to INV-05, INV-18, INV-04, INV-19)
 @Injectable({
   providedIn: 'root'
 })
@@ -42,6 +46,15 @@ export class InventoryService {
     return this.http.post<StockCount>(`${this.apiUrl}/counts`, { categoryId });
   }
 
+  // INV-17: the list of the day and its cyclic count
+  getCycleCount(): Observable<CycleCountPlan> {
+    return this.http.get<CycleCountPlan>(`${this.apiUrl}/cycle-count`);
+  }
+
+  createCyclicCount(): Observable<StockCount> {
+    return this.http.post<StockCount>(`${this.apiUrl}/counts`, { cyclic: true });
+  }
+
   getCount(id: string): Observable<StockCount> {
     return this.http.get<StockCount>(`${this.apiUrl}/counts/${id}`);
   }
@@ -60,5 +73,27 @@ export class InventoryService {
 
   discardCount(id: string): Observable<StockCount> {
     return this.http.post<StockCount>(`${this.apiUrl}/counts/${id}/discard`, {});
+  }
+
+  // INV-19 · Para pedir
+  getReorder(): Observable<Reorder> {
+    return this.http.get<Reorder>(`${this.apiUrl}/reorder`);
+  }
+
+  orderFromSupplier(request: ReorderPurchaseRequest): Observable<ReorderPurchase> {
+    return this.http.post<ReorderPurchase>(`${this.apiUrl}/reorder/purchases`, request);
+  }
+
+  getSettings(): Observable<InventorySettings> {
+    return this.http.get<InventorySettings>(`${this.apiUrl}/settings`);
+  }
+
+  updateSettings(request: InventorySettingsRequest): Observable<InventorySettings> {
+    return this.http.put<InventorySettings>(`${this.apiUrl}/settings`, request);
+  }
+
+  // INV-04: null goes back to the suggested minimum
+  setMinimum(productId: string, minimum: number | null): Observable<StockMinimum> {
+    return this.http.put<StockMinimum>(`${this.apiUrl}/products/${productId}/minimum`, { minimum });
   }
 }

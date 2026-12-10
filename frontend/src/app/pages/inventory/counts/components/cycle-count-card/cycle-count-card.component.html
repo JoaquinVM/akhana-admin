@@ -1,0 +1,59 @@
+@let p = plan();
+<section class="cycle-card" aria-labelledby="cycle-title">
+  <header class="cycle-header">
+    <div>
+      <h2 id="cycle-title" class="cycle-title">Para contar hoy</h2>
+      <p class="muted">
+        Por la utilidad de los últimos 90 días: {{ p.productsA }} A ({{ frequency.A }}), {{ p.productsB }} B ({{ frequency.B }})
+        y {{ p.productsC }} C ({{ frequency.C }}). Hasta {{ p.dailyQuota }} por día.
+      </p>
+    </div>
+    <div class="accuracy" aria-label="Exactitud del inventario">
+      <span class="accuracy-label">Exactitud ({{ p.accuracy.days }} días)</span>
+      @if (p.accuracy.exactPercent != null) {
+        <strong>{{ p.accuracy.exactPercent | number:'1.0-1' }} %</strong>
+        <span class="muted">{{ p.accuracy.exactProducts }} de {{ p.accuracy.countedProducts }} sin diferencia · Bs {{ p.accuracy.differenceValue | number:'1.2-2' }} en diferencias</span>
+      } @else {
+        <strong>—</strong>
+        <span class="muted">Sin conteos confirmados</span>
+      }
+    </div>
+  </header>
+
+  @if (p.items.length === 0) {
+    <p class="muted">Hoy no toca contar ningún producto.</p>
+  } @else {
+    <ul class="cycle-list">
+      @for (item of p.items; track item.productId) {
+        <li class="cycle-item" [class.done]="item.countedToday">
+          <span class="abc abc-{{ item.abcClass }}" [attr.aria-label]="'Clase ' + item.abcClass">{{ item.abcClass }}</span>
+          <span class="cycle-name">
+            <strong>{{ item.name }}</strong>
+            <span class="muted">{{ item.code }}{{ item.categoryName ? ' · ' + item.categoryName : '' }}</span>
+          </span>
+          <span class="cycle-when">
+            @if (item.countedToday) {
+              Contado hoy
+            } @else {
+              {{ overdueText(item.overdueDays) }}
+              <span class="muted">Último: {{ item.lastCountedAt | date:'dd/MM/yyyy':'-0400' }}</span>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+    <footer class="cycle-footer">
+      <span class="muted">
+        {{ counted() }} de {{ p.items.length }} contados
+        @if (waitingTomorrow() > 0) { · {{ waitingTomorrow() }} más esperan los próximos días }
+      </span>
+      @if (p.openCountId) {
+        <button type="button" class="btn btn-outline" (click)="openCount.emit(p.openCountId)">Seguir el Conteo #{{ p.openCountNumber }}</button>
+      } @else if (p.pending > 0) {
+        <button type="button" class="btn btn-primary" (click)="start.emit()" [disabled]="isCreating()">
+          {{ isCreating() ? 'Empezando…' : 'Contar estos (' + p.pending + ')' }}
+        </button>
+      }
+    </footer>
+  }
+</section>
