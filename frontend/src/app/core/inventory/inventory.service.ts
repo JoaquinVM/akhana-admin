@@ -5,7 +5,7 @@ import {
   Kardex, StockAdjustmentRequest, StockCount, StockCountLineRequest, StockCountReview, StockItem, StockLevel
 } from './models/inventory.models';
 import {
-  CycleCountPlan, InventorySettings, InventorySettingsRequest, Reorder, ReorderPurchase, ReorderPurchaseRequest,
+  CycleCountPlan, InventoryAlerts, InventorySettings, InventorySettingsRequest, Reorder, ReorderPurchase, ReorderPurchaseRequest,
   StockMinimum
 } from './models/replenishment.models';
 
@@ -95,5 +95,10 @@ export class InventoryService {
   // INV-04: null goes back to the suggested minimum
   setMinimum(productId: string, minimum: number | null): Observable<StockMinimum> {
     return this.http.put<StockMinimum>(`${this.apiUrl}/products/${productId}/minimum`, { minimum });
+  }
+
+  // INV-20: in the dashboard
+  getAlerts(): Observable<InventoryAlerts> {
+    return this.http.get<InventoryAlerts>(`${this.apiUrl}/alerts`);
   }
 }

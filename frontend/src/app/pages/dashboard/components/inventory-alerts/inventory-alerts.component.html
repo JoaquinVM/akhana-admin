@@ -1,0 +1,32 @@
+<!-- Like the indicators: a strip of tiles with its label, not one more titled card of the dashboard -->
+<section class="inventory-alerts" aria-label="Alertas de inventario">
+  <span class="alerts-title">Inventario</span>
+  @if (error()) {
+    <div class="alert alert-danger" role="alert"><span>{{ error() }}</span></div>
+  } @else if (alerts(); as a) {
+    <div class="alerts-grid">
+      <a class="alert-tile" [class.is-on]="a.belowMinimum > 0" href="/inventory/reorder" (click)="go($event, '/inventory/reorder')">
+        <span class="tile-label">Bajo el mínimo</span>
+        <strong>{{ products(a.belowMinimum) }}</strong>
+        <span class="tile-hint">Para pedir</span>
+      </a>
+      <a class="alert-tile" [class.is-on]="a.negativeStock > 0" href="/inventory/stock?filter=NEGATIVE" (click)="go($event, '/inventory/stock?filter=NEGATIVE')">
+        <span class="tile-label">Stock negativo, por revisar</span>
+        <strong>{{ products(a.negativeStock) }}</strong>
+        <span class="tile-hint">Existencias</span>
+      </a>
+      <a class="alert-tile" [class.is-on]="a.withoutMovement > 0" href="/inventory/reports" (click)="go($event, '/inventory/reports')">
+        <span class="tile-label">Sin movimiento en 90 días</span>
+        <strong>{{ products(a.withoutMovement) }}</strong>
+        <span class="tile-hint">Bs {{ a.withoutMovementValue | number:'1.2-2' }} al costo</span>
+      </a>
+      <a class="alert-tile" [class.is-on]="a.countsPending > 0" href="/inventory/counts" (click)="go($event, '/inventory/counts')">
+        <span class="tile-label">Conteos de hoy</span>
+        <strong>{{ a.countsPending }} de {{ a.countsToday }} por contar</strong>
+        <span class="tile-hint">Conteo</span>
+      </a>
+    </div>
+  } @else {
+    <p class="tile-hint">Cargando…</p>
+  }
+</section>

@@ -8,6 +8,7 @@ import { Dashboard, DashboardRankRow } from '../../core/dashboard/models/dashboa
 import { CashDayMarkComponent } from '../../shared/components/cash-day-mark/cash-day-mark.component';
 import { INSTALLED_APP } from '../../core/pwa/installed-app';
 import { storeToday } from '../../shared/utils/store-date';
+import { InventoryAlertsComponent } from './components/inventory-alerts/inventory-alerts.component';
 
 export type DashboardPeriod = 'TODAY' | 'WEEK' | 'MONTH' | 'RANGE';
 export type RankBy = 'sales' | 'profit';
@@ -57,7 +58,7 @@ export function changePercent(current: number | null, previous: number | null): 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, CashDayMarkComponent],
+  imports: [CommonModule, FormsModule, CashDayMarkComponent, InventoryAlertsComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
 })

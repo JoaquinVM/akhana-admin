@@ -23,6 +23,9 @@ public interface ReplenishmentService {
     /** INV-19: the products under their minimum, counting what is on its way, by supplier. */
     ReorderResponse getReorder();
 
+    /** INV-20: how many products Para pedir lists. */
+    int countBelowMinimum();
+
     /** INV-19: registers the pending purchase armed from Para pedir and the message for the supplier. */
     ReorderPurchaseResponse orderFromSupplier(ReorderPurchaseRequest request, String username);
 }
