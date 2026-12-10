@@ -27,6 +27,8 @@ export interface StockItem {
   minimum: number | null;
   suggestedMinimum: number | null;
   manualMinimum: boolean;
+  // INV-19: what Para pedir lists (active, controls its stock, with what is on its way under a minimum above 0)
+  belowMinimum: boolean;
 }
 
 export interface StockLevel {

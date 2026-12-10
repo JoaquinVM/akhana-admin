@@ -144,6 +144,22 @@ class CycleCountIntegrationTest {
     }
 
     @Test
+    @DisplayName("INV-17: lo que empieza a controlar stock hoy no cambia las clases, el cupo ni la lista del día")
+    void startedTodayWaitsForTomorrow() {
+        ProductResponse salt = product("SAL", "1.00", "2.00", 100);
+        CycleCountPlanResponse before = cycleCountService.getPlan();
+        // A product created (or counted for the first time) today controls its stock from now
+        productService.createProduct(new ProductRequest("IT" + tag + "-NEW", "Nuevo " + tag, category, supplier, null,
+            List.of(), new BigDecimal("1.00"), new BigDecimal("2.00"), ProductStatus.ACTIVO, SaleUnit.UNIT, null, null,
+            null, null), USER);
+        next();
+        CycleCountPlanResponse after = cycleCountService.getPlan();
+        assertThat(after.productsC()).isEqualTo(before.productsC()).isEqualTo(1);
+        assertThat(after.dailyQuota()).isEqualTo(before.dailyQuota());
+        assertThat(after.items()).extracting(CycleCountPlanResponse.Item::productId).containsExactly(salt.id());
+    }
+
+    @Test
     @DisplayName("INV-17: un conteo sin diferencias cuenta como exacto")
     void exactCount() {
         ProductResponse salt = product("SAL", "1.00", "2.00", 100);

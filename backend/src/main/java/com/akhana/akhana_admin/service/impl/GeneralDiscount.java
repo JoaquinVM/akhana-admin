@@ -3,6 +3,7 @@ package com.akhana.akhana_admin.service.impl;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,14 @@ final class GeneralDiscount {
     static final int PRODUCT_ID = 11;
     static final int PRODUCT_NAME = 12;
 
+    /**
+     * Within a sale, by product name, so the order does not depend on the query plan. The sort is stable: lines of the
+     * same name keep the order they came in.
+     */
+    private static final Comparator<Object[]> LINE_ORDER = Comparator
+        .comparing((Object[] line) -> line.length > PRODUCT_NAME ? (String) line[PRODUCT_NAME] : null,
+            Comparator.nullsFirst(Comparator.naturalOrder()));
+
     private GeneralDiscount() {
     }
 
@@ -43,6 +52,9 @@ final class GeneralDiscount {
             sales.computeIfAbsent(line[SALE_ID], id -> new ArrayList<>()).add(line);
         }
         for (List<Object[]> saleLines : sales.values()) {
+            // The database does not promise an order: the lines go by product name, so a tie always gives the
+            // rounding remainder to the same line (the reports, their export and the dashboard agree every time)
+            saleLines.sort(LINE_ORDER);
             BigDecimal freeTotal = saleLines.stream().filter(GeneralDiscount::isFree)
                 .map(line -> (BigDecimal) line[SUBTOTAL]).reduce(BigDecimal.ZERO, BigDecimal::add);
             List<BigDecimal> discounted = lineTotals(
@@ -57,7 +69,8 @@ final class GeneralDiscount {
 
     /**
      * Spreads a sale's general discount (line subtotals - sale total) over its lines in proportion to their
-     * subtotal. The rounding remainder goes to the line with the largest subtotal (the first one on a tie), so the
+     * subtotal. The rounding remainder goes to the line with the largest subtotal (on a tie, the first one: the product
+     * first by name, see forEachLine), so the
      * lines always add up to the sale total and the suppliers of a day add up to that day's sales.
      */
     static List<BigDecimal> lineTotals(List<BigDecimal> subtotals, BigDecimal saleTotal) {

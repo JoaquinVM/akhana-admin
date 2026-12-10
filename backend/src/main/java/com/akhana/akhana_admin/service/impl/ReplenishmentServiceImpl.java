@@ -185,16 +185,14 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
         }
         List<Below> below = new ArrayList<>();
         for (Product p : productRepository.findByStatusNotOrderByNameAsc(ProductStatus.ELIMINADO)) {
-            if (p.getStatus() != ProductStatus.ACTIVO
-                || !InventoryServiceImpl.CONTROLLED.equals(InventoryServiceImpl.statusOf(p))) {
+            if (!InventoryServiceImpl.CONTROLLED.equals(InventoryServiceImpl.statusOf(p))) {
                 continue;
             }
             StockMinimums.Minimum minimum = snapshot.minimumOf(p);
             BigDecimal stock = Objects.requireNonNullElse(p.getStockQuantity(), ZERO_QTY);
             BigDecimal onItsWay = incoming.getOrDefault(p.getId(), ZERO_QTY);
-            BigDecimal available = stock.add(onItsWay);
-            if (minimum.minimum().signum() > 0 && available.compareTo(minimum.minimum()) < 0) {
-                below.add(new Below(p, minimum, stock, onItsWay, available));
+            if (StockMinimums.isBelow(p, stock, onItsWay, minimum)) {
+                below.add(new Below(p, minimum, stock, onItsWay, stock.add(onItsWay)));
             }
         }
         return below;

@@ -128,10 +128,9 @@ export class StockComponent implements OnInit {
     this.router.navigate(['/inventory/kardex'], { queryParams: { product: item.productId } });
   }
 
-  // INV-04, INV-19: what Para pedir lists: it controls its stock and, with what is on its way, is under its minimum
+  // INV-19: the server says it with the same rule as Para pedir (only active products)
   belowMinimum(item: StockItem): boolean {
-    if (item.status !== 'CONTROLLED' || item.minimum == null || item.minimum <= 0) return false;
-    return Math.round(((item.quantity ?? 0) + item.incoming) * 1000) < Math.round(item.minimum * 1000);
+    return item.belowMinimum;
   }
 
   minimumText(item: StockItem): string {
@@ -147,9 +146,8 @@ export class StockComponent implements OnInit {
 
   onMinimumSaved(result: StockMinimum): void {
     this.editingMinimum.set(null);
-    this.items.update(items => items.map(i => i.productId === result.productId
-      ? { ...i, minimum: result.minimum, suggestedMinimum: result.suggestedMinimum, manualMinimum: result.manualMinimum != null }
-      : i));
     this.toast.success(result.manualMinimum != null ? 'Mínimo fijado a mano.' : 'Vuelve al mínimo sugerido.');
+    // Reloaded, so «Bajo el mínimo» follows the server's rule
+    this.load();
   }
 }

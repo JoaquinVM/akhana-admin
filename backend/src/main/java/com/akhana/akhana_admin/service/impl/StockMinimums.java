@@ -50,6 +50,16 @@ public class StockMinimums {
         }
     }
 
+    /**
+     * INV-19: what Para pedir lists and Existencias marks: an active product whose stock and what is on its way are
+     * under a minimum above 0 (a minimum of 0 is never ordered).
+     */
+    public static boolean isBelow(Product product, BigDecimal stock, BigDecimal incoming, Minimum minimum) {
+        return product.getStatus() == com.akhana.akhana_admin.model.ProductStatus.ACTIVO
+            && minimum.minimum().signum() > 0
+            && stock.add(incoming).compareTo(minimum.minimum()) < 0;
+    }
+
     public InventorySettings settings() {
         return settingsRepository.findById(InventorySettings.SINGLE_ROW)
             .orElseThrow(() -> new IllegalStateException("Faltan los parámetros del inventario."));

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -70,6 +71,30 @@ class GeneralDiscountTest {
                 seen.add((line[GeneralDiscount.SALE_ID] == a ? "A " : "B ") + total));
 
         assertEquals(List.of("A 19.05", "A 7.00", "A 14.28", "B 12.00"), seen);
+    }
+
+    @Test
+    @DisplayName("En un empate, el centavo de más va siempre a la misma línea, la del producto primero por nombre, "
+        + "venga la consulta en el orden que venga")
+    void tieDoesNotDependOnTheOrderOfTheRows() {
+        UUID sale = UUID.randomUUID();
+        // 30 in three lines of 10 with a discount of 10: 3.33 each and a cent left over, which P1 gives back
+        Map<String, BigDecimal> asInserted = totals(List.of(named(sale, "P1"), named(sale, "P2"), named(sale, "P3")));
+        Map<String, BigDecimal> otherPlan = totals(List.of(named(sale, "P3"), named(sale, "P1"), named(sale, "P2")));
+        assertEquals(asInserted, otherPlan);
+        assertEquals(Map.of("P1", money("6.66"), "P2", money("6.67"), "P3", money("6.67")), asInserted);
+    }
+
+    private static Map<String, BigDecimal> totals(List<Object[]> lines) {
+        Map<String, BigDecimal> totals = new java.util.HashMap<>();
+        GeneralDiscount.forEachLine(lines, (line, total) -> totals.put((String) line[GeneralDiscount.PRODUCT_NAME], total));
+        return totals;
+    }
+
+    private static Object[] named(UUID sale, String productName) {
+        Object[] line = line(sale, "20.00", "10.00", false);
+        line[GeneralDiscount.PRODUCT_NAME] = productName;
+        return line;
     }
 
     private static Object[] line(UUID sale, String saleTotal, String subtotal, boolean free) {
