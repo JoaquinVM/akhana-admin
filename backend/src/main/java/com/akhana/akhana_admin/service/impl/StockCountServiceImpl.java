@@ -7,6 +7,7 @@ import com.akhana.akhana_admin.dto.StockCountReviewResponse;
 import com.akhana.akhana_admin.exception.ResourceNotFoundException;
 import com.akhana.akhana_admin.model.*;
 import com.akhana.akhana_admin.repository.*;
+import com.akhana.akhana_admin.service.CycleCountService;
 import com.akhana.akhana_admin.service.InventoryService;
 import com.akhana.akhana_admin.service.StockCountService;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,8 @@ public class StockCountServiceImpl implements StockCountService {
     static final String WHOLE_PACKAGES = "La cantidad de '%s' debe ser un número entero de 0 o más.";
     static final String LOOSE_NEGATIVE = "Las sueltas de '%s' no pueden ser negativas.";
     static final String NOTHING_COUNTED = "El conteo no tiene ningún producto contado.";
+    static final String CYCLIC_OPEN = "Ya hay un conteo cíclico abierto: el Conteo #%d.";
+    static final String NOTHING_TO_COUNT_TODAY = "Hoy no quedan productos para contar.";
 
     private static final BigDecimal ZERO_QTY = BigDecimal.ZERO.setScale(3);
     private static final BigDecimal ZERO_MONEY = BigDecimal.ZERO.setScale(2);
@@ -48,10 +51,14 @@ public class StockCountServiceImpl implements StockCountService {
     private final ConsumptionRepository consumptionRepository;
     private final InventoryLedger ledger;
     private final InventoryService inventoryService;
+    private final CycleCountService cycleCountService;
     private final Clock clock;
 
     @Override
     public StockCountResponse create(StockCountRequest request, String username) {
+        if (request != null && Boolean.TRUE.equals(request.cyclic())) {
+            return createCyclic(username);
+        }
         Category category = null;
         if (request != null && request.categoryId() != null) {
             category = categoryRepository.findById(request.categoryId())
@@ -61,6 +68,28 @@ public class StockCountServiceImpl implements StockCountService {
             .countNumber(stockCountRepository.nextCountNumber())
             .category(category)
             .status(StockCountStatus.ABIERTO)
+            .createdBy(username)
+            .createdAt(Instant.now(clock))
+            .build());
+        return response(count);
+    }
+
+    // INV-17: one cyclic count at a time, with the products of today's list not counted yet
+    private StockCountResponse createCyclic(String username) {
+        Optional<StockCount> open = stockCountRepository
+            .findFirstByCyclicTrueAndStatusOrderByCreatedAtDesc(StockCountStatus.ABIERTO);
+        if (open.isPresent()) {
+            throw new IllegalArgumentException(String.format(CYCLIC_OPEN, open.get().getCountNumber()));
+        }
+        List<UUID> products = cycleCountService.pendingToday();
+        if (products.isEmpty()) {
+            throw new IllegalArgumentException(NOTHING_TO_COUNT_TODAY);
+        }
+        StockCount count = stockCountRepository.save(StockCount.builder()
+            .countNumber(stockCountRepository.nextCountNumber())
+            .status(StockCountStatus.ABIERTO)
+            .cyclic(true)
+            .plannedProductIds(new HashSet<>(products))
             .createdBy(username)
             .createdAt(Instant.now(clock))
             .build());
@@ -294,6 +323,12 @@ public class StockCountServiceImpl implements StockCountService {
     }
 
     private List<Product> productsToCount(StockCount count) {
+        if (count.isCyclic()) {
+            return productRepository.findAllById(count.getPlannedProductIds()).stream()
+                .filter(StockCountServiceImpl::countable)
+                .sorted(Comparator.comparing(Product::getName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        }
         if (count.getCategory() == null) {
             return List.of();
         }
@@ -309,7 +344,7 @@ public class StockCountServiceImpl implements StockCountService {
             count.getCategory() != null ? count.getCategory().getId() : null,
             count.getCategory() != null ? count.getCategory().getName() : null, count.getStatus(),
             count.getCreatedBy(), count.getCreatedAt(), count.getClosedBy(), count.getClosedAt(),
-            count.getLines().size(), List.of());
+            count.getLines().size(), List.of(), count.isCyclic());
     }
 
     // Blind (INV-05): the products to count and what was counted, never their stock
@@ -341,6 +376,6 @@ public class StockCountServiceImpl implements StockCountService {
             count.getCategory() != null ? count.getCategory().getId() : null,
             count.getCategory() != null ? count.getCategory().getName() : null, count.getStatus(),
             count.getCreatedBy(), count.getCreatedAt(), count.getClosedBy(), count.getClosedAt(),
-            count.getLines().size(), items);
+            count.getLines().size(), items, count.isCyclic());
     }
 }

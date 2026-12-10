@@ -16,7 +16,6 @@ import com.akhana.akhana_admin.dto.DashboardResponse.RankRow;
 import com.akhana.akhana_admin.dto.FinancialSummaryResponse;
 import com.akhana.akhana_admin.dto.SalesByDayReportResponse;
 import com.akhana.akhana_admin.dto.TransactionsByCategoryReportResponse;
-import com.akhana.akhana_admin.model.SaleType;
 import com.akhana.akhana_admin.repository.CashNoAttentionDayRepository;
 import com.akhana.akhana_admin.repository.ConsumptionRepository;
 import com.akhana.akhana_admin.repository.DashboardRepository;
@@ -164,29 +163,11 @@ public class DashboardServiceImpl implements DashboardService {
             money((BigDecimal) row[3]), ((Number) row[4]).longValue());
     }
 
-    /**
-     * Normal sales per product. Each sale's general discount is spread over its lines like in the report per
-     * supplier (P-44: free lines keep their exact amount), so the products of a period add up to its sales.
-     */
+    /** Normal sales per product, with each sale's general discount spread over its lines (ProductSales). */
     private static List<RankRow> productRows(List<Object[]> lines) {
-        Map<UUID, ProductSums> products = new HashMap<>();
-        List<Object[]> normalSales = lines.stream()
-            .filter(line -> SaleType.NORMAL.name().equals(line[GeneralDiscount.SALE_TYPE]))
-            .toList();
-        GeneralDiscount.forEachLine(normalSales, (line, lineTotal) -> {
-            // Pending, unidentified and third-party lines are not sales of a product (POS-12, POS-13)
-            if (!Boolean.TRUE.equals(line[GeneralDiscount.NORMAL_LINE])) {
-                return;
-            }
-            ProductSums product = products.computeIfAbsent((UUID) line[GeneralDiscount.PRODUCT_ID],
-                id -> new ProductSums((String) line[GeneralDiscount.PRODUCT_NAME]));
-            product.quantity = product.quantity.add((BigDecimal) line[GeneralDiscount.QUANTITY]);
-            product.total = product.total.add(lineTotal);
-            product.cost = product.cost.add((BigDecimal) line[GeneralDiscount.COST]);
-        });
-        return products.entrySet().stream().map(entry -> {
-            ProductSums sums = entry.getValue();
-            BigDecimal total = money(sums.total);
+        return ProductSales.normalSalesByProduct(lines).entrySet().stream().map(entry -> {
+            ProductSales.Sums sums = entry.getValue();
+            BigDecimal total = sums.totalMoney();
             return new RankRow(entry.getKey(), sums.name, sums.quantity.setScale(3, RoundingMode.HALF_UP), total,
                 total.subtract(money(sums.cost)));
         }).toList();
@@ -224,17 +205,5 @@ public class DashboardServiceImpl implements DashboardService {
 
     private static BigDecimal money(BigDecimal value) {
         return value.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    /** Running sums of one product. */
-    private static final class ProductSums {
-        final String name;
-        BigDecimal quantity = BigDecimal.ZERO;
-        BigDecimal total = BigDecimal.ZERO;
-        BigDecimal cost = BigDecimal.ZERO;
-
-        ProductSums(String name) {
-            this.name = name;
-        }
     }
 }

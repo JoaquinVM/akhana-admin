@@ -24,10 +24,13 @@ export const PERMISSIONS = {
   REPORTS: 'REPORTS',
   DASHBOARD: 'DASHBOARD',
   USERS: 'USERS',
-  // V2 · Inventario: Existencias, Kardex and Conteo (INV-01 to INV-05, INV-18)
+  // V2 · Inventario: Existencias, Kardex, Conteo, Para pedir and Reportes de inventario (INV-01 to INV-05, INV-18,
+  // INV-04, INV-17, INV-19 to INV-21)
   INVENTORY_STOCK: 'INVENTORY_STOCK',
   INVENTORY_KARDEX: 'INVENTORY_KARDEX',
-  INVENTORY_COUNTS: 'INVENTORY_COUNTS'
+  INVENTORY_COUNTS: 'INVENTORY_COUNTS',
+  INVENTORY_REORDER: 'INVENTORY_REORDER',
+  INVENTORY_REPORTS: 'INVENTORY_REPORTS'
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -42,12 +45,12 @@ export const ROLE_OPTIONS: RoleOption[] = [
   {
     value: 'OPERATOR',
     label: 'Operador',
-    description: 'POS (caja, ventas, gastos y sus anulaciones), historiales de ventas y cajas, catálogo, proveedores, pedidos con sus pagos, deudas con personas, consumos internos e inventario (existencias, kardex y conteos). No entra a finanzas ni usuarios.'
+    description: 'POS (caja, ventas, gastos y sus anulaciones), historiales de ventas y cajas, catálogo, proveedores, pedidos con sus pagos, deudas con personas, consumos internos e inventario (existencias, kardex, conteos y para pedir). No entra a finanzas, reportes ni usuarios.'
   },
   {
     value: 'ADMINISTRATOR',
     label: 'Administrador',
-    description: 'Todas las pantallas: lo del operador más dashboard, finanzas, reportes y usuarios.'
+    description: 'Todas las pantallas: lo del operador más dashboard, finanzas, reportes (también los de inventario) y usuarios.'
   }
 ];
 
@@ -165,6 +168,12 @@ export const NAVIGATION_CONFIG: NavGroup[] = [
         label: 'Conteo',
         route: '/inventory/counts',
         permissionKey: PERMISSIONS.INVENTORY_COUNTS
+      },
+      {
+        label: 'Para pedir',
+        route: '/inventory/reorder',
+        caption: 'Bajo el mínimo',
+        permissionKey: PERMISSIONS.INVENTORY_REORDER
       }
     ]
   },

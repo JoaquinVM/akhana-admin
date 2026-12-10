@@ -24,7 +24,9 @@ public record StockCountResponse(
     String closedBy,
     Instant closedAt,
     int countedProducts,
-    List<CountProduct> products
+    List<CountProduct> products,
+    // INV-17: a cyclic count lists the products of the day
+    boolean cyclic
 ) {
     /** A product to count: status CONTROLLED or TO_COUNT (INV-18), its packages and barcodes, and what was counted. */
     public record CountProduct(

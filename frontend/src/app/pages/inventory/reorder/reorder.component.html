@@ -1,0 +1,191 @@
+<div class="inventory-page">
+  <header class="page-header">
+    <div class="header-content">
+      <nav class="breadcrumb">
+        <span class="breadcrumb-item">Inventario</span>
+        <span>/</span>
+        <span class="breadcrumb-item active">Para pedir</span>
+      </nav>
+      <h1 class="page-title">Para pedir</h1>
+      @if (settings(); as s) {
+        <p class="page-subtitle">
+          Lo que, con lo que está por llegar, quedó bajo su mínimo. Mínimo = venta diaria de los últimos {{ s.salesWindowDays }} días
+          × (días que tarda el proveedor + {{ s.safetyDays }} de colchón). Lo sugerido llega al mínimo más {{ s.orderCoverDays }} días
+          de venta, redondeado al empaque de la última compra.
+        </p>
+      }
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-outline" (click)="settingsOpen.set(!settingsOpen())" [attr.aria-expanded]="settingsOpen()">
+        Parámetros
+      </button>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger" role="alert"><span>{{ errorMessage() }}</span></div>
+  }
+
+  @if (settingsOpen()) {
+    <form class="settings-card" (ngSubmit)="saveSettings()">
+      <h3>Parámetros del mínimo y del pedido</h3>
+      <div class="settings-grid">
+        <div class="labeled-filter">
+          <label class="labeled-filter-label" for="settings-window">Días de venta</label>
+          <input id="settings-window" type="number" min="7" max="365" step="1" class="form-control" name="salesWindowDays"
+                 [ngModel]="settingsForm().salesWindowDays" (ngModelChange)="updateSetting('salesWindowDays', $event)" />
+        </div>
+        <div class="labeled-filter">
+          <label class="labeled-filter-label" for="settings-safety">Días de colchón</label>
+          <input id="settings-safety" type="number" min="0" max="90" step="1" class="form-control" name="safetyDays"
+                 [ngModel]="settingsForm().safetyDays" (ngModelChange)="updateSetting('safetyDays', $event)" />
+        </div>
+        <div class="labeled-filter">
+          <label class="labeled-filter-label" for="settings-lead">Días de entrega sin historia</label>
+          <input id="settings-lead" type="number" min="0" max="90" step="1" class="form-control" name="defaultLeadDays"
+                 [ngModel]="settingsForm().defaultLeadDays" (ngModelChange)="updateSetting('defaultLeadDays', $event)" />
+        </div>
+        <div class="labeled-filter">
+          <label class="labeled-filter-label" for="settings-cover">Días que cubre el pedido</label>
+          <input id="settings-cover" type="number" min="0" max="180" step="1" class="form-control" name="orderCoverDays"
+                 [ngModel]="settingsForm().orderCoverDays" (ngModelChange)="updateSetting('orderCoverDays', $event)" />
+        </div>
+      </div>
+      <p class="muted">
+        Los días que tarda un proveedor salen de sus últimos 5 pedidos entregados (de la fecha del pedido a la de entrega).
+        @if (settings()?.updatedBy) {
+          Cambiados por {{ settings()?.updatedBy }} el {{ settings()?.updatedAt | date:'dd/MM/yyyy HH:mm':'-0400' }}.
+        }
+      </p>
+      @if (settingsError()) {
+        <div class="alert alert-danger" role="alert"><span>{{ settingsError() }}</span></div>
+      }
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="settingsOpen.set(false)">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="savingSettings()">{{ savingSettings() ? 'Guardando…' : 'Guardar parámetros' }}</button>
+      </div>
+    </form>
+  }
+
+  @if (isLoading()) {
+    <p class="muted">Cargando…</p>
+  } @else if (reorder(); as r) {
+    <div class="summary-row">
+      <div class="summary-tile"><span>Bajo el mínimo</span><strong>{{ r.products }} {{ r.products === 1 ? 'producto' : 'productos' }}</strong></div>
+      <div class="summary-tile"><span>Proveedores</span><strong>{{ groups().length }}</strong></div>
+    </div>
+
+    @for (group of groups(); track groupKey(group)) {
+      <section class="supplier-card" [attr.aria-label]="group.supplierName">
+        <header class="supplier-header">
+          <div>
+            <h2 class="supplier-name">{{ group.supplierName }}</h2>
+            <div class="muted">
+              {{ leadText(group) }}
+              @if (group.phone) { · Tel. {{ group.phone }} }
+              @if (group.supplierId && !group.whatsappPhone) { · Sin celular: el mensaje se copia }
+            </div>
+          </div>
+        </header>
+        @if (!group.supplierId) {
+          <div class="alert" role="status"><span>Estos productos no tienen proveedor: asígnale uno en Productos para pedirlos desde aquí.</span></div>
+        }
+        <div class="table-responsive">
+          <table class="table reorder-table">
+            <thead>
+              <tr>
+                <th scope="col" class="col-check"><span class="sr-only">Pedir</span></th>
+                <th scope="col">Producto</th>
+                <th scope="col" class="text-right">Stock</th>
+                <th scope="col" class="text-right">Por llegar</th>
+                <th scope="col" class="text-right">Mínimo</th>
+                <th scope="col" class="text-right">Venta diaria</th>
+                <th scope="col">Pedir</th>
+                <th scope="col" class="text-right">Costo estimado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of group.rows; track row.productId) {
+                <tr [class.row-off]="!choice(row).selected">
+                  <td class="col-check">
+                    <input type="checkbox" [attr.aria-label]="'Pedir ' + row.name" [disabled]="!group.supplierId"
+                           [ngModel]="choice(row).selected" (ngModelChange)="setSelected(row, $event)" />
+                  </td>
+                  <td>
+                    <strong>{{ row.name }}</strong>
+                    <div class="muted">{{ row.code }}</div>
+                  </td>
+                  <td class="text-right">
+                    <span [class.qty-negative]="row.stock < 0">{{ qty(row.stock, row) }}</span>
+                    @if (equivalence(row); as eq) { <div class="muted">{{ eq }}</div> }
+                  </td>
+                  <td class="text-right">{{ row.incoming > 0 ? qty(row.incoming, row) : '' }}</td>
+                  <td class="text-right">
+                    <button type="button" class="link-button" [attr.aria-label]="'Cambiar el mínimo de ' + row.name"
+                            (click)="editMinimum(row)">{{ qty(row.minimum, row) }}</button>
+                    <div class="muted">{{ row.manualMinimum ? 'A mano' : 'Sugerido' }}</div>
+                  </td>
+                  <td class="text-right">{{ row.dailySales | number:'1.0-3' }}</td>
+                  <td>
+                    <div class="order-input">
+                      <input type="number" min="0" class="form-control" [attr.aria-label]="'Cantidad a pedir de ' + row.name"
+                             [step]="row.orderPackage || row.saleUnit === 'UNIT' ? 1 : 0.001" [disabled]="!group.supplierId"
+                             [ngModel]="choice(row).quantity" (ngModelChange)="setQuantity(row, $event)" />
+                      <span class="order-unit">{{ lineUnit(row) }}</span>
+                    </div>
+                    <div class="muted">Sugerido: {{ orderText(row) }}</div>
+                  </td>
+                  <td class="text-right">
+                    Bs {{ lineEstimate(row) | number:'1.2-2' }}
+                    <div class="muted">Bs {{ row.unitCost | number:'1.2-2' }} c/{{ row.orderPackage ? 'empaque' : (row.saleUnit === 'KILOGRAM' ? 'kg' : 'u') }}</div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (group.supplierId) {
+          <footer class="supplier-footer">
+            @if (groupErrors()[group.supplierId]) {
+              <div class="alert alert-danger" role="alert"><span>{{ groupErrors()[group.supplierId] }}</span></div>
+            }
+            <span class="muted">{{ selectedCount(group) }} de {{ group.rows.length }} · estimado Bs {{ selectedTotal(group) | number:'1.2-2' }}</span>
+            <button type="button" class="btn btn-primary" [disabled]="ordering() !== null || selectedCount(group) === 0"
+                    (click)="order(group)">
+              {{ ordering() === group.supplierId ? 'Registrando…' : 'Armar pedido' }}
+            </button>
+          </footer>
+        }
+      </section>
+    } @empty {
+      <div class="table-empty">
+        <div class="table-empty-icon"><app-icon name="empty" /></div>
+        <h4 class="table-empty-title">Nada bajo el mínimo</h4>
+        <p class="muted">Con lo que hay y lo que está por llegar, ningún producto que controla stock quedó bajo su mínimo.</p>
+      </div>
+    }
+  }
+
+  <app-modal [isOpen]="!!result()" [title]="'Pedido ' + (result()?.purchaseNumber ?? '') + ' registrado'"
+             subtitle="Queda pendiente, con costo por confirmar: al llegar, registra lo que vino con «Llegó la mercadería» en Pedidos."
+             size="md" (close)="result.set(null)">
+    @if (result(); as r) {
+      <label class="form-label" for="reorder-message">Mensaje para {{ r.supplierName }}</label>
+      <textarea id="reorder-message" class="form-control message-box" rows="8" readonly [value]="r.message"></textarea>
+      @if (!r.whatsappUrl) {
+        <p class="muted">El proveedor no tiene un celular registrado: copia el mensaje y envíalo tú.</p>
+      }
+      @if (copyFailed()) {
+        <div class="alert alert-danger" role="alert"><span>No se pudo copiar: selecciona el texto y cópialo a mano.</span></div>
+      }
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="copyMessage()">{{ copied() ? 'Copiado' : 'Copiar texto' }}</button>
+        @if (r.whatsappUrl) {
+          <a class="btn btn-primary" [href]="r.whatsappUrl" target="_blank" rel="noopener">Abrir WhatsApp</a>
+        }
+      </div>
+    }
+  </app-modal>
+
+  <app-minimum-editor [target]="editingMinimum()" (saved)="onMinimumSaved($event)" (closed)="editingMinimum.set(null)" />
+</div>

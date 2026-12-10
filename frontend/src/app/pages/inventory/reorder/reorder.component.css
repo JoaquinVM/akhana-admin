@@ -1,0 +1,100 @@
+/* INV-19 · Para pedir: one card per supplier */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.settings-card,
+.supplier-card {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  padding: 1rem;
+}
+
+.settings-card h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.supplier-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.supplier-name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+}
+
+.col-check {
+  width: 2rem;
+}
+
+.row-off {
+  opacity: 0.55;
+}
+
+.order-input {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.order-input .form-control {
+  width: 5.5rem;
+}
+
+.order-unit {
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.supplier-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.supplier-footer .alert {
+  flex: 1 1 100%;
+}
+
+.message-box {
+  font-family: inherit;
+  white-space: pre-wrap;
+  margin-bottom: 0.75rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (max-width: 640px) {
+  .reorder-table th:nth-child(4),
+  .reorder-table td:nth-child(4),
+  .reorder-table th:nth-child(6),
+  .reorder-table td:nth-child(6) {
+    display: none;
+  }
+}

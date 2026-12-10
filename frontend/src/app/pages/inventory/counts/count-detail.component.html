@@ -7,7 +7,7 @@
         <span class="breadcrumb-item active">Conteo</span>
       </nav>
       @if (count(); as c) {
-        <h1 class="page-title">Conteo #{{ c.number }} · {{ c.categoryName ?? 'Productos sueltos' }}</h1>
+        <h1 class="page-title">Conteo #{{ c.number }} · {{ countSubject(c) }}</h1>
         <p class="page-subtitle">
           @if (open()) {
             Escribe lo que hay en cajas y sueltas; el stock no se muestra hasta revisar. {{ counted() }} de {{ products().length }} contados.

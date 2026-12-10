@@ -24,6 +24,9 @@ public interface StockCountRepository extends JpaRepository<StockCount, UUID> {
 
     List<StockCount> findByStatusOrderByCreatedAtDesc(StockCountStatus status);
 
+    // INV-17: the cyclic count still open, if any
+    Optional<StockCount> findFirstByCyclicTrueAndStatusOrderByCreatedAtDesc(StockCountStatus status);
+
     @Query(value = "SELECT nextval('stock_count_number_seq')", nativeQuery = true)
     long nextCountNumber();
 }

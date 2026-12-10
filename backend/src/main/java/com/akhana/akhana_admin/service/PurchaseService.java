@@ -32,6 +32,12 @@ public interface PurchaseService {
 
     PurchaseResponse registerPurchase(PurchaseRequest request, String username);
 
+    /**
+     * INV-19 (decision D9): a pending purchase armed from Para pedir with the costs of the system, so it stays with
+     * «costo por confirmar» until «Llegó la mercadería», like one from a text (COM-22).
+     */
+    PurchaseResponse registerEstimatedPurchase(PurchaseRequest request, String username);
+
     PurchaseResponse updatePurchase(UUID purchaseId, PurchaseUpdateRequest request, String username);
 
     PurchaseResponse registerPayment(UUID purchaseId, PurchasePaymentRequest request, String username);

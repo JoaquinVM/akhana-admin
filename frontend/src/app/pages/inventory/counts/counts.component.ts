@@ -3,16 +3,21 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { InventoryService } from '../../../core/inventory/inventory.service';
-import { StockCount } from '../../../core/inventory/models/inventory.models';
+import { StockCount, countSubject } from '../../../core/inventory/models/inventory.models';
+import { CycleCountPlan } from '../../../core/inventory/models/replenishment.models';
+import { CycleCountCardComponent } from './components/cycle-count-card/cycle-count-card.component';
 import { CategoryService } from '../../../core/category/category.service';
 import { Category } from '../../../core/category/models/category.models';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 
-/** INV-05, INV-18: the counts, open and closed, and a new one by category or of loose products. */
+/**
+ * INV-05, INV-18: the counts, open and closed, and a new one by category or of loose products. INV-17: what to count
+ * today and its cyclic count.
+ */
 @Component({
   selector: 'app-counts',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent],
+  imports: [CommonModule, FormsModule, IconComponent, CycleCountCardComponent],
   templateUrl: './counts.component.html',
   styleUrls: ['../inventory-page.css', './counts.component.css']
 })
@@ -27,6 +32,9 @@ export class CountsComponent implements OnInit {
   readonly isLoading = signal(true);
   readonly isCreating = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly plan = signal<CycleCountPlan | null>(null);
+  readonly isCreatingCyclic = signal(false);
+  readonly countSubject = countSubject;
 
   ngOnInit(): void {
     this.categoryService.getCategories(undefined, 'ACTIVO').subscribe({
@@ -34,6 +42,35 @@ export class CountsComponent implements OnInit {
       error: () => this.categories.set([])
     });
     this.load();
+    this.loadPlan();
+  }
+
+  // INV-17: if it fails, the counts still work; the error says so
+  loadPlan(): void {
+    this.inventoryService.getCycleCount().subscribe({
+      next: plan => this.plan.set(plan),
+      error: err => this.errorMessage.set(err.error?.message || 'No se pudo cargar lo que toca contar hoy.')
+    });
+  }
+
+  startCyclic(): void {
+    this.isCreatingCyclic.set(true);
+    this.errorMessage.set(null);
+    this.inventoryService.createCyclicCount().subscribe({
+      next: count => {
+        this.isCreatingCyclic.set(false);
+        this.router.navigate(['/inventory/counts', count.id]);
+      },
+      error: err => {
+        this.isCreatingCyclic.set(false);
+        this.errorMessage.set(err.error?.message || 'No se pudo empezar el conteo cíclico.');
+        this.loadPlan();
+      }
+    });
+  }
+
+  openById(id: string): void {
+    this.router.navigate(['/inventory/counts', id]);
   }
 
   load(): void {

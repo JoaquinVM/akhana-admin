@@ -61,6 +61,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         FinancialSummaryController.class,
         FinancialTransactionController.class,
         InventoryController.class,
+        ReplenishmentController.class,
+        InventoryAnalysisController.class,
         ProductBarcodeController.class,
         BoxProductConversionController.class,
         ProductController.class,
@@ -107,6 +109,10 @@ class EndpointAuthorizationTest {
             {"supplierId":"%s","items":[{"productId":"%s","quantity":1,"unitCost":5.00}],"reason":"Llegó otro"}""".formatted(ID, ID);
     private static final String PURCHASE_PAYMENT = """
             {"accountId":"%s","amount":50.00}""".formatted(ID);
+    private static final String REORDER_PURCHASE = """
+            {"supplierId":"%s","lines":[{"productId":"%s","quantity":1}]}""".formatted(ID, ID);
+    private static final String INVENTORY_SETTINGS = """
+            {"salesWindowDays":60,"safetyDays":7,"defaultLeadDays":7,"orderCoverDays":14}""";
     private static final String PURCHASE_DELIVERY = """
             {"deliveryType":"TERMINAL","deliveryStatus":"PENDIENTE"}""";
     private static final String CREDITOR = """
@@ -187,6 +193,8 @@ class EndpointAuthorizationTest {
     @MockitoBean private UserService userService;
     @MockitoBean private InventoryService inventoryService;
     @MockitoBean private StockCountService stockCountService;
+    @MockitoBean private ReplenishmentService replenishmentService;
+    @MockitoBean private CycleCountService cycleCountService;
     @MockitoBean private JwtService jwtService;
     @MockitoBean private UserRepository userRepository;
     @MockitoBean private FinancialAccountRepository financialAccountRepository;
@@ -327,6 +335,14 @@ class EndpointAuthorizationTest {
                 both(get, "/api/inventory/counts/" + ID + "/review", null),
                 both(post, "/api/inventory/counts/" + ID + "/confirm", null),
                 both(post, "/api/inventory/counts/" + ID + "/discard", null),
+                // V2 · Para pedir, sus parámetros y el mínimo a mano, también desde Existencias (INV-04, INV-19)
+                both(get, "/api/inventory/reorder", null),
+                both(post, "/api/inventory/reorder/purchases", REORDER_PURCHASE),
+                both(get, "/api/inventory/settings", null),
+                both(put, "/api/inventory/settings", INVENTORY_SETTINGS),
+                both(put, "/api/inventory/products/" + ID + "/minimum", "{\"minimum\":5}"),
+                // V2 · Conteo cíclico de hoy, en Conteo (INV-17)
+                both(get, "/api/inventory/cycle-count", null),
                 // Consumos internos: listar, detalle, registrar y anular (CON-01)
                 both(get, "/api/consumptions", null),
                 both(get, "/api/consumptions/" + ID, null),

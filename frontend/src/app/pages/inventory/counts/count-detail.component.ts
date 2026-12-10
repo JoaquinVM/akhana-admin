@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { InventoryService } from '../../../core/inventory/inventory.service';
 import {
-  CountProduct, StockCount, StockCountLineRequest, StockCountReview, stockQuantityText
+  CountProduct, StockCount, StockCountLineRequest, StockCountReview, countSubject, stockQuantityText
 } from '../../../core/inventory/models/inventory.models';
 import { ProductService } from '../../../core/product/product.service';
 import { Product, activePresentations } from '../../../core/product/models/product.models';
@@ -61,6 +61,7 @@ export function countProductOf(product: Product): CountProduct {
   styleUrls: ['../inventory-page.css', './count-detail.component.css']
 })
 export class CountDetailComponent implements OnInit {
+  readonly countSubject = countSubject;
   private readonly inventoryService = inject(InventoryService);
   private readonly productService = inject(ProductService);
   private readonly route = inject(ActivatedRoute);

@@ -45,5 +45,9 @@ public enum Permission {
     /** V2 · Kardex: the valued ledger of a product and its adjustments by hand (INV-02, INV-03). */
     INVENTORY_KARDEX,
     /** V2 · Conteo: counts by category or product and their confirmation (INV-05, INV-18). */
-    INVENTORY_COUNTS
+    INVENTORY_COUNTS,
+    /** V2 · Para pedir: what is under its minimum by supplier, its pending purchase and its message (INV-04, INV-19). */
+    INVENTORY_REORDER,
+    /** V2 · Reportes de inventario: value, coverage, rotation and profit per Bs in stock (INV-21). */
+    INVENTORY_REPORTS
 }

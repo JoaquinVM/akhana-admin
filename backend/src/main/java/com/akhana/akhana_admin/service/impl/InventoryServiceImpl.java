@@ -47,6 +47,7 @@ public class InventoryServiceImpl implements InventoryService {
     private final ProductStockRepository productStockRepository;
     private final ProductRepository productRepository;
     private final PurchaseRepository purchaseRepository;
+    private final StockMinimums stockMinimums;
     private final Clock clock;
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -385,16 +386,19 @@ public class InventoryServiceImpl implements InventoryService {
         for (Object[] row : purchaseRepository.sumIncoming(PurchaseStatus.ANULADO, DeliveryStatus.PENDIENTE)) {
             incoming.put((UUID) row[0], (BigDecimal) row[1]);
         }
+        StockMinimums.Snapshot minimums = stockMinimums.snapshot();
         return productRepository.findByStatusNotOrderByNameAsc(ProductStatus.ELIMINADO).stream()
             .filter(p -> !p.isSpecial())
             .filter(p -> categoryId == null || (p.getCategory() != null && categoryId.equals(p.getCategory().getId())))
-            .map(p -> stockItem(p, incoming.get(p.getId())))
+            .map(p -> stockItem(p, incoming.get(p.getId()), minimums))
             .toList();
     }
 
-    private static StockItemResponse stockItem(Product p, BigDecimal incoming) {
+    private static StockItemResponse stockItem(Product p, BigDecimal incoming, StockMinimums.Snapshot minimums) {
         String status = statusOf(p);
         boolean controlled = CONTROLLED.equals(status);
+        // INV-04: the minimum of what controls its stock or waits for its first count
+        StockMinimums.Minimum minimum = NOT_CONTROLLED_STATUS.equals(status) ? null : minimums.minimumOf(p);
         BigDecimal quantity = controlled ? Objects.requireNonNullElse(p.getStockQuantity(), ZERO_QTY) : null;
         return new StockItemResponse(p.getId(), p.getCode(), p.getName(),
             p.getCategory() != null ? p.getCategory().getId() : null,
@@ -404,7 +408,10 @@ public class InventoryServiceImpl implements InventoryService {
             controlled ? p.getStockAverageCost() : null,
             controlled ? Objects.requireNonNullElse(p.getStockValue(), ZERO_MONEY) : null,
             incoming != null ? incoming : ZERO_QTY,
-            packagesOf(p));
+            packagesOf(p),
+            minimum != null ? minimum.minimum() : null,
+            minimum != null ? minimum.suggested() : null,
+            minimum != null && minimum.isManual());
     }
 
     static List<StockItemResponse.PackageItem> packagesOf(Product p) {

@@ -8,7 +8,7 @@ export interface StockPackage {
   baseQuantity: number;
 }
 
-// INV-01, INV-14: a row of Existencias
+// INV-01, INV-14: a row of Existencias; INV-04: its minimum (null when it does not control its stock)
 export interface StockItem {
   productId: string;
   code: string;
@@ -24,6 +24,9 @@ export interface StockItem {
   value: number | null;
   incoming: number;
   packages: StockPackage[];
+  minimum: number | null;
+  suggestedMinimum: number | null;
+  manualMinimum: boolean;
 }
 
 export interface StockLevel {
@@ -125,6 +128,14 @@ export interface StockCount {
   closedAt: string | null;
   countedProducts: number;
   products: CountProduct[];
+  // INV-17: a cyclic count lists the products of the day
+  cyclic: boolean;
+}
+
+// What a count counts: «Conteo cíclico», «Snacks» or «Productos sueltos»
+export function countSubject(count: Pick<StockCount, 'cyclic' | 'categoryName'>): string {
+  if (count.cyclic) return 'Conteo cíclico';
+  return count.categoryName ?? 'Productos sueltos';
 }
 
 export interface StockCountLineRequest {
