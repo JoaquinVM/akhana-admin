@@ -114,6 +114,23 @@ describe('SaleDetailModalComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Día de operación');
   });
 
+  it('INV-10 (D1): el detalle dice «Sin stock registrado» si se vendió con más de lo que había', async () => {
+    saleServiceMock.getSaleById.mockReturnValue(of({ ...mockCompletedSale, negativeStockConfirmed: true }));
+    fixture.componentRef.setInput('isOpen', true);
+    fixture.componentRef.setInput('saleId', 'sale-125');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Sin stock registrado');
+
+    saleServiceMock.getSaleById.mockReturnValue(of({ ...mockCompletedSale, negativeStockConfirmed: false }));
+    fixture.componentRef.setInput('saleId', 'sale-126');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Sin stock registrado');
+  });
+
   it('debe crearse correctamente', () => {
     expect(component).toBeTruthy();
   });

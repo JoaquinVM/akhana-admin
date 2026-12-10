@@ -49,5 +49,6 @@
   "creditAmount" : 5.00,
   "historical" : false,
   "operationDate" : "2026-11-30",
-  "cashRounding" : 0
+  "cashRounding" : 0,
+  "negativeStockConfirmed" : false
 }

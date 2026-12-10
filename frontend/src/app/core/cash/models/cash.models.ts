@@ -111,6 +111,8 @@ export interface Sale {
   operationDate?: string | null;
   // POS-04 (097): rounding of the cash paid to Bs 0.10, already inside totalAmount
   cashRounding?: number;
+  // INV-10: sold confirming «¿Vender igual?» with more than the recorded stock
+  negativeStockConfirmed?: boolean;
 }
 
 export interface CashSessionSummary {

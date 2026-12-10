@@ -180,9 +180,12 @@ class PurchaseBonusIntegrationTest {
     @DisplayName("INV-22 (D3): lo pagado entra antes que lo bonificado, aunque el stock esté en negativo")
     void paidEntersBeforeTheBonus() {
         ProductResponse tea = newProduct("TEA", "10.00", "15.00");
-        saleService.registerSale(new SaleDetailRequest(List.of(new SaleItemRequest(tea.id(), new BigDecimal("2"), null)),
-            null, PaymentMethod.QR, null, null, null, null, null, null, null, null, true), USER);
+        SaleResponse sale = saleService.registerSale(new SaleDetailRequest(List.of(new SaleItemRequest(tea.id(),
+            new BigDecimal("2"), null)), null, PaymentMethod.QR, null, null, null, null, null, null, null, null, true), USER);
         next();
+        // INV-10 (D1): the sale says it went below the recorded stock, also when read again
+        assertThat(sale.negativeStockConfirmed()).isTrue();
+        assertThat(saleService.getSaleById(sale.id()).negativeStockConfirmed()).isTrue();
         assertThat(stock(tea.id())[1]).isEqualByComparingTo("-20.00");
 
         purchase(DeliveryStatus.ENTREGADO, "0", bonus(tea.id(), "1"), line(tea.id(), "12", "10.00"));

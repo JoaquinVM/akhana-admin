@@ -41,6 +41,10 @@
             } @else {
               <span class="status-badge-sale badge-completed"><span class="state-dot" aria-hidden="true"></span>Completada</span>
             }
+            @if (s.negativeStockConfirmed) {
+              <!-- INV-10: sold with more than the recorded stock -->
+              <span class="status-badge-sale badge-no-stock" title="Se vendió con más de lo que había registrado en el stock">Sin stock registrado</span>
+            }
           </td>
           <td class="card-cell-meta">
             <span
