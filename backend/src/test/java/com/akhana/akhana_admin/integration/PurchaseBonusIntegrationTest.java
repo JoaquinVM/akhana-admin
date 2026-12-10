@@ -38,6 +38,7 @@ class PurchaseBonusIntegrationTest {
     @Autowired private SaleService saleService;
     @Autowired private PurchaseService purchaseService;
     @Autowired private ProductService productService;
+    @Autowired private com.akhana.akhana_admin.repository.ReplenishmentRepository replenishmentRepository;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private EntityManager entityManager;
 
@@ -253,5 +254,24 @@ class PurchaseBonusIntegrationTest {
         BigDecimal[] s = stock(tea.id());
         assertThat(s[0]).isEqualByComparingTo("0");
         assertThat(s[1]).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    @DisplayName("INV-19 con COM-28: «Para pedir» toma el empaque de la última compra pagada, no el de la bonificación")
+    void reorderIgnoresTheBonusPackage() {
+        ProductResponse bar = productService.createProduct(new ProductRequest("IT" + tag + "-BAR", "BAR " + tag, category,
+            supplier, null, List.of(), new BigDecimal("2.00"), new BigDecimal("4.00"), ProductStatus.ACTIVO, SaleUnit.UNIT,
+            List.of(new ProductPresentationRequest(null, "Caja ×12", new BigDecimal("12"), new BigDecimal("44.00"), true)),
+            null, null, null), USER);
+        next();
+        UUID box = productService.getProductById(bar.id()).presentations().get(0).id();
+
+        purchase(DeliveryStatus.ENTREGADO, "0",
+            new PurchaseItemRequest(bar.id(), new BigDecimal("2"), new BigDecimal("24.00"), false, null, null, box),
+            bonus(bar.id(), "1"));
+
+        Map<UUID, UUID> packages = new java.util.HashMap<>();
+        replenishmentRepository.lastPurchasePackages().forEach(row -> packages.put((UUID) row[0], (UUID) row[1]));
+        assertThat(packages.get(bar.id())).isEqualTo(box);
     }
 }
